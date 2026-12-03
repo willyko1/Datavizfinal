@@ -1,0 +1,178 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const map = $('map');
+const ctx = map.getContext('2d');
+const format = n => n.toLocaleString('en-US');
+const normalize = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+  .replace(/\b(street|avenue|road|place|boulevard|drive|east|west|north|south)\b/g,
+    s=>({street:'st',avenue:'ave',road:'rd',place:'pl',boulevard:'blvd',drive:'dr',east:'e',west:'w',north:'n',south:'s'})[s]).replace(/(\d+)(st|nd|rd|th)\b/g,'$1');
+const groups = new Map();
+const neighborhoods = new Map(window.areas.map(([id,name,boro,path,bounds])=>
+  [id,{id,name,boro,path:new Path2D(path),bounds,search:normalize(name),kind:'area'}]));
+function add(key,value){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(value)}
+const addresses = window.addresses.map(([name,boro,area,point,n,zip])=>{
+  add('city',n);add('b:'+boro,n);if(neighborhoods.has(area))add('a:'+area,n);
+  return {name,boro,area,n,zip,search:normalize(name+' '+boro+' '+zip),kind:'address',
+    x:point?(point[0]+74.27)*2050:null,y:point?(40.925-point[1])*2700:null};
+});
+for(const list of groups.values())list.sort((a,b)=>a-b);
+for(const area of neighborhoods.values()){
+  const list=groups.get('a:'+area.id)||[];
+  area.count=list.length;
+  if(list.length){
+    area.n=(list[Math.floor((list.length-1)/2)]+list[Math.floor(list.length/2)])/2;
+    add('areas:city',area.n);add('areas:'+area.boro,area.n);
+  }
+}
+for(const [key,list] of groups)if(key.startsWith('areas:'))list.sort((a,b)=>a-b);
+function bound(a,n,upper){
+  let lo=0,hi=a.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(a[mid]<n||(upper&&a[mid]===n))lo=mid+1;else hi=mid}
+  return lo;
+}
+function stats(list,n){const below=bound(list,n,false),equal=bound(list,n,true)-below;
+  return {below,equal,rank:100*(below+equal/2)/list.length};}
+const W=1200,H=1190,texture=new Image();
+let width=0,height=0,fit=1,z=1,cx=W/2,cy=H/2,pending=false,chosen=null,scope='NYC';
+const scale=()=>fit*z;
+function screen(x,y){return [(x-cx)*scale()+width/2,(y-cy)*scale()+height/2]}
+function world(x,y){return [(x-width/2)/scale()+cx,(y-height/2)/scale()+cy]}
+function constrain(){cx=Math.max(0,Math.min(W,cx));cy=Math.max(0,Math.min(H,cy))}
+function update(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;paint()})}}
+function resize(){
+  width=map.clientWidth;height=map.clientHeight;const dpr=Math.min(devicePixelRatio||1,2);
+  map.width=Math.round(width*dpr);map.height=Math.round(height*dpr);
+  fit=Math.min((width-24)/W,(height-(width<720?165:56))/H);
+  ctx.setTransform(dpr,0,0,dpr,0,0);update();
+}
+const palette=['#f37865','#ed9877','#e4c6a5','#b3cfbc','#77b6c3','#548bb7','#465da3','#343f83'];
+for(const a of addresses){a.color=palette[Math.min(7,Math.floor(stats(groups.get('city'),a.n).rank*0.08))]}
+const labels=[['THE BRONX',-73.865,40.858],['QUEENS',-73.806,40.731],['BROOKLYN',-73.945,40.655],['MANHATTAN',-73.974,40.785],['STATEN ISLAND',-74.147,40.581]];
+let visible=[];
+function paint(){
+  ctx.clearRect(0,0,width,height);
+  ctx.strokeStyle='#ffffff06';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=width/2%44;x<width;x+=44){ctx.moveTo(x,0);ctx.lineTo(x,height)}
+  for(let y=height/2%44;y<height;y+=44){ctx.moveTo(0,y);ctx.lineTo(width,y)}ctx.stroke();
+  ctx.save();let [ox,oy]=screen(0,0);ctx.translate(ox,oy);ctx.scale(scale(),scale());
+  if(texture.complete&&texture.naturalWidth)ctx.drawImage(texture,0,0,W,H);
+  const [left,top]=world(-10,-10),[right,bottom]=world(width+10,height+10);
+  for(const a of neighborhoods.values()){
+    const [l,t,r,b]=a.bounds;if(l>right||r<left||t>bottom||b<top)continue;
+    ctx.lineWidth=(chosen===a?2:.65)/scale();ctx.strokeStyle=chosen===a?'#fff4de':'#131d3260';ctx.stroke(a.path);
+  }
+  ctx.restore();visible=[];
+  if(z>=6){
+    for(const a of addresses){if(a.x===null||a.x<left||a.x>right||a.y<top||a.y>bottom)continue;
+      let [x,y]=screen(a.x,a.y);visible.push([a,x,y]);ctx.beginPath();ctx.arc(x,y,z>=15?4.5:3,0,Math.PI*2);
+      ctx.fillStyle=a.color;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#212537';ctx.stroke()}
+  }
+  function label(name,x,y,size){ctx.font='600 '+size+'px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#131821ad';ctx.strokeText(name,x,y);ctx.fillStyle='#fff8e8';ctx.fillText(name,x,y)}
+  if(z<3.5)for(const [s,lon,lat] of labels){const [x,y]=screen((lon+74.27)*2050,(40.925-lat)*2700);label(s,x,y,width<600?10:13)}
+  if(z>=12){
+   const occupied=[];
+   for(const [a,x,y] of visible){if(x<55||x>width-55||y<35||y>height-22||occupied.some(v=>Math.abs(v[0]-x)<132&&Math.abs(v[1]-y)<44))continue;
+    const street=a.name.replace(/^\S+\s+/,'');if(!street)continue;
+    label(street,x,y-9,11);occupied.push([x,y])}
+  }
+  if(z>=3.5&&z<6){const occupied=[];for(const a of neighborhoods.values()){if(!a.count)continue;const [l,t,r,b]=a.bounds,[x,y]=screen((l+r)/2,(t+b)/2);
+    if(x<20||x>width-20||y<20||y>height-20||occupied.some(v=>Math.abs(x-v[0])<135&&Math.abs(y-v[1])<32))continue;
+    label(a.name,x,y,12);occupied.push([x,y])}}
+  if(chosen&&chosen.kind!=='area'&&chosen.x!==null){const [x,y]=screen(chosen.x,chosen.y);ctx.beginPath();ctx.arc(x,y,10,0,7);ctx.lineWidth=3;ctx.strokeStyle='white';ctx.stroke()}
+  $('hint').textContent=z<6?'Zoom in to see buildings':'Tap a building';
+}
+function zoomTo(next,x=width/2,y=height/2){
+  const [wx,wy]=world(x,y);z=Math.max(.85,Math.min(70,next));
+  cx=wx-(x-width/2)/scale();cy=wy-(y-height/2)/scale();constrain();update();
+}
+function center(x,y,level){z=Math.max(1,Math.min(70,level));cx=x;cy=y;constrain();update()}
+function hideCard(){chosen=null;$('card').hidden=true;update()}
+function home(){hideCard();$('search').value='';$('results').hidden=true;center(W/2,H/2,1)}
+function select(a,fly=true){
+ chosen=a;scope='NYC';$('results').hidden=true;$('search').blur();
+ if(fly&&a.kind!=='area'&&a.x!==null)center(a.x,a.y,16);
+ if(fly&&a.kind==='area'){const [l,t,r,b]=a.bounds;center((l+r)/2,(t+b)/2,Math.min(width/(r-l+25),height/(b-t+25))*.6/fit)}
+ renderCard();update();
+}
+function element(tag,content,cls){const node=document.createElement(tag);node.textContent=content;if(cls)node.className=cls;return node}
+function renderCard(){
+ const a=chosen,card=$('card');card.replaceChildren();card.hidden=false;
+ const close=element('button','×','close');close.setAttribute('aria-label','Close building or neighborhood');close.onclick=hideCard;card.append(close);
+ const area=a.kind==='area',near=neighborhoods.get(a.area);
+ card.append(element('small',area?'NEIGHBORHOOD':near?.name||a.boro),element('h2',a.name));
+ if(a.kind==='directory'){card.append(element('p','No matched heat reports.'),element('p','NYC recognizes this address, but it has no matching entry in the season snapshot. Alternate addresses can have separate records.','muted'));return}
+ if(area&&!a.count){card.append(element('p','No matched reporting addresses in this area.'));return}
+ const options=area?['Borough','NYC']:[...(near?['Neighborhood']:[]),'Borough','NYC'];
+ const groupKey=area?'areas:'+(scope==='NYC'?'city':a.boro):scope==='NYC'?'city':scope==='Borough'?'b:'+a.boro:'a:'+a.area;
+ const cohort=groups.get(groupKey),metric=a.n;
+ const rank=stats(cohort,metric).rank;
+ const title=rank>=75?'Busy winter.':rank<=30?'Quieter winter.':'Middle of the pack.';
+ const hero=element('p',title);hero.style.cssText='font:italic 29px Georgia;margin:15px 0 7px';card.append(hero);
+ card.append(element('p',area?format(metric)+' median reports per reporting address.':format(metric)+' heat / hot-water report'+(metric===1?'':'s')+' this season.'));
+ const switches=element('div','','switch');
+ for(const v of options){const btn=element('button',v);btn.setAttribute('aria-pressed',String(scope===v));btn.onclick=()=>{scope=v;renderCard();[...card.querySelectorAll('.switch button')].find(x=>x.textContent===v)?.focus()};switches.append(btn)}card.append(switches);
+ const bar=element('div','','scale'),tick=element('i','');tick.style.left='calc('+rank+'% - 2px)';bar.append(tick);card.append(bar);
+ const rounded=Math.round(rank),suffix=rounded%100>=11&&rounded%100<=13?'th':({1:'st',2:'nd',3:'rd'}[rounded%10]||'th');
+ const place=scope==='NYC'?'NYC':scope==='Borough'?a.boro:near.name;
+ card.append(element('p',cohort.length>1?rounded+suffix+' percentile among '+format(cohort.length)+(area?' neighborhoods in ':' reporting addresses in ')+place+'.':'Only one matching address in this group.','muted'));
+ if(!area&&a.x===null)card.append(element('small','Coordinates unavailable'));
+}
+let lookupVersion=0;
+async function directoryLookup(query,box){
+ const version=++lookupVersion;
+ const status=element('p','Checking NYC’s address directory…');box.replaceChildren(status);
+ try{
+  const url=new URL('https://geosearch.planninglabs.nyc/v2/search');
+  url.searchParams.set('text',query);url.searchParams.set('size','5');
+  const response=await fetch(url);
+  if(!response.ok)throw Error();
+  const {features}=await response.json();if(version!==lookupVersion)return;
+  box.replaceChildren();for(const feature of features||[]){
+    const p=feature.properties,[lon,lat]=feature.geometry.coordinates;
+    if(!p.housenumber||!p.street||lon < -74.27||lon > -73.69||lat<40.48||lat>40.93)continue;
+    const name=p.housenumber+' '+p.street,x=(lon+74.27)*2050,y=(40.925-lat)*2700;
+    const match=addresses.find(a=>a.x!==null&&Math.hypot(a.x-x,a.y-y)<1.5&&normalize(a.name)===normalize(name));
+    const btn=element('button',name);btn.append(element('small',p.label||'NYC address'));
+    btn.onclick=()=>select(match||{kind:'directory',name,boro:p.borough||'NYC',x,y});box.append(btn);
+  }
+  if(!box.children.length)box.append(element('p','No directory match. Try the house number, street and borough.'));
+ }catch{if(version===lookupVersion)status.textContent='Directory unavailable. The saved winter map still works offline.'}
+}
+function results(){
+ ++lookupVersion;
+ const q=normalize($('search').value),box=$('results');box.replaceChildren();box.hidden=!q;if(!q)return;
+ const aliases={'bed stuy':'bedford stuyvesant','bedstuy':'bedford stuyvesant','lic':'long island city'};
+ const terms=(aliases[q]||q).split(' '),match=s=>terms.every(t=>s.includes(t));
+ const areas=[...neighborhoods.values()].filter(a=>match(a.search)).slice(0,4);
+ const found=addresses.filter(a=>match(a.search)).sort((a,b)=>Number(b.search.startsWith(q))-Number(a.search.startsWith(q))||a.name.localeCompare(b.name)).slice(0,8-areas.length);
+ for(const a of [...areas,...found]){const btn=element('button',a.name);btn.append(element('small',(a.kind==='area'?'Neighborhood':a.zip||'Address')+' · '+a.boro));btn.onclick=()=>select(a);box.append(btn)}
+ if(!box.children.length)box.append(element('p','No reporting address matches that search.'));
+ if(/^\d/.test(q)){const lookup=element('button','Look up in NYC address directory ↗');lookup.onclick=()=>directoryLookup($('search').value,box);box.append(lookup)}
+}
+$('search').oninput=results;$('search').onfocus=results;
+$('form').onsubmit=e=>{e.preventDefault();$('results').querySelector('button')?.click()};
+$('search').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();$('results').querySelector('button')?.focus()}};
+$('results').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();(e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling)?.focus()}};
+$('plus').onclick=()=>zoomTo(z*1.7);$('minus').onclick=()=>zoomTo(z/1.7);$('home').onclick=home;
+$('about').onclick=()=>$('info').showModal();$('info').querySelector('button').onclick=()=>$('info').close();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('results').hidden=true;hideCard()}if(e.key==='/'&&document.activeElement!==$('search')&&!$('info').open){e.preventDefault();$('search').focus()}});
+map.onkeydown=e=>{const k=e.key;if(k==='+'||k==='=')zoomTo(z*1.5);else if(k==='-')zoomTo(z/1.5);else if(k.startsWith('Arrow')){e.preventDefault();cx+=({'ArrowLeft':-75,'ArrowRight':75}[k]||0)/scale();cy+=({'ArrowUp':-75,'ArrowDown':75}[k]||0)/scale();constrain();update()}};
+map.onwheel=e=>{e.preventDefault();zoomTo(z*Math.exp(-Math.sign(e.deltaY)*Math.min(Math.abs(e.deltaY),150)*.004),e.clientX,e.clientY)};
+const pointers=new Map();let dragged=false,origin;
+map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);$('results').hidden=true;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){origin=[e.clientX,e.clientY];dragged=false}else dragged=true};
+map.onpointermove=e=>{const prev=pointers.get(e.pointerId);if(!prev)return;
+ const x=e.clientX,y=e.clientY;pointers.set(e.pointerId,[x,y]);
+ if(pointers.size===2){const other=[...pointers].find(([id])=>id!==e.pointerId)[1];
+   const old=Math.hypot(prev[0]-other[0],prev[1]-other[1]),now=Math.hypot(x-other[0],y-other[1]);if(old>2)zoomTo(z*now/old,(x+other[0])/2,(y+other[1])/2)}
+ else{cx-=(x-prev[0])/scale();cy-=(y-prev[1])/scale();constrain();update()}
+ if(Math.hypot(x-origin[0],y-origin[1])>4)dragged=true;
+};
+map.onpointercancel=e=>{pointers.delete(e.pointerId);dragged=true};
+map.onpointerup=e=>{pointers.delete(e.pointerId);if(dragged||pointers.size)return;
+ const x=e.clientX,y=e.clientY;
+ if(z>=6){const hit=visible.map(([a,sx,sy])=>[a,Math.hypot(sx-x,sy-y)]).filter(v=>v[1]<12).sort((a,b)=>a[1]-b[1])[0];if(hit){select(hit[0],false);return}}
+ const [wx,wy]=world(x,y);ctx.save();ctx.setTransform(1,0,0,1,0,0);
+ const hit=[...neighborhoods.values()].find(a=>wx>=a.bounds[0]&&wx<=a.bounds[2]&&wy>=a.bounds[1]&&wy<=a.bounds[3]&&ctx.isPointInPath(a.path,wx,wy,'evenodd'));ctx.restore();
+ if(hit)select(hit);else hideCard();
+};
+texture.onload=update;texture.src='data/winter.webp';window.addEventListener('resize',resize);resize();
