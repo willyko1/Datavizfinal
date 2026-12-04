@@ -37,3 +37,35 @@
   .find { top: calc(max(8px, env(safe-area-inset-top)) + 52px); }
   #card { left: auto; width: 48vw; max-height: calc(100dvh - 50px - env(safe-area-inset-bottom)); }
 }
+
+.rank-label {
+ display: inline-block;
+ font-size: 1.35em;
+ letter-spacing: -.045em;
+}
+.rank-number {
+ display: inline-block;
+ position: relative;
+ font-variant-numeric: tabular-nums;
+ letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+ .rank-number:has(.rank-reels) > .rank-result { opacity: 0; }
+ .rank-number > .rank-reels[hidden] {
+  display: flex !important;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+ }
+ .rank-strip {
+  flex: 1;
+  height: 100%;
+  animation: roll-rank-down var(--duration) cubic-bezier(.18,.65,.24,1) backwards;
+ }
+ .rank-strip > span { display: block; height: 100%; text-align: center; }
+}
+@keyframes roll-rank-down {
+ from { transform: translateY(var(--start)); }
+ to { transform: translateY(0); }
+}

@@ -291,6 +291,31 @@ function winterLine(location, rank) {
  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
  return lines[(hash >>> 0) % lines.length];
 }
+function rankLabel(percentile) {
+ const label = element('strong', 'top ', 'rank-label');
+ const value = element('span', '', 'rank-number');
+ const digits = String(percentile);
+ value.append(element('span', digits, 'rank-result'));
+
+ if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const reels = element('span', '', 'rank-reels');
+  reels.hidden = true;
+  reels.setAttribute('aria-hidden', 'true');
+  for (const [column, digit] of Array.from(digits).entries()) {
+   const strip = element('span', '', 'rank-strip');
+   const steps = 6 + column;
+   strip.style.setProperty('--start', -100 * steps + '%');
+   strip.style.setProperty('--duration', (530 + 90 * column) + 'ms');
+   for (let offset = 0; offset <= steps; offset++) {
+    strip.append(element('span', String((Number(digit) - offset + 10) % 10)));
+   }
+   reels.append(strip);
+  }
+  value.append(reels);
+ }
+ label.append(value, '%');
+ return label;
+}
 function renderCard(){
  const a=chosen,card=$('card');card.replaceChildren();card.hidden=false;
  const close=element('button','×','close');close.setAttribute('aria-label','Close building or neighborhood');close.onclick=hideCard;card.append(close);
@@ -315,8 +340,7 @@ function renderCard(){
   const top=Math.max(1,Math.round(rank));
   const [opening, punchline]=winterLine(a,rank);
   const headline=element('p',opening);
-  const percent=element('strong','top '+top+'%');
-  percent.style.cssText='display:inline-block;font-size:1.35em;letter-spacing:-.045em';
+  const percent=rankLabel(top);
   // Darker map shades keep the rank legible on the cream result card.
   const rankInk=['#ad302c','#a33c2c','#8f4934','#765743','#526571','#396581','#335993','#263e81'];
   percent.style.color=rankInk[Math.min(7,Math.floor(rank*0.08))];
