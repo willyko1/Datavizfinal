@@ -48,6 +48,76 @@ function resize(){
 const palette=['#f37865','#ed9877','#e4c6a5','#b3cfbc','#77b6c3','#548bb7','#465da3','#343f83'];
 for(const a of addresses){a.color=palette[Math.min(7,Math.floor(stats(groups.get('city'),a.n).rank*0.08))]}
 const labels=[['THE BRONX',-73.865,40.858],['QUEENS',-73.806,40.731],['BROOKLYN',-73.945,40.655],['MANHATTAN',-73.974,40.785],['STATEN ISLAND',-74.147,40.581]];
+// StreetEasy medianAskingRent_OneBd, Oct 2025–May 2026: median of eight monthly medians.
+const rents={
+ "BK0101": 4484,
+ "BK0102": 4550,
+ "BK0201": 4468,
+ "BK0203": 4354,
+ "BK0204": 3798,
+ "BK0602": 3719,
+ "BK0801": 4478,
+ "BK1001": 2200,
+ "BK1002": 2050,
+ "BK1101": 2074,
+ "BK1102": 2125,
+ "BK1202": 2050,
+ "BK1203": 2500,
+ "BK1303": 2425,
+ "BK1401": 2800,
+ "BK1403": 2374,
+ "BK1602": 1948,
+ "BK1801": 1950,
+ "BK1803": 1998,
+ "BX0303": 1775,
+ "BX0402": 1774,
+ "BX0602": 2007,
+ "BX0702": 1988,
+ "BX0703": 1914,
+ "MN0202": 5500,
+ "MN0203": 5448,
+ "MN0302": 4040,
+ "MN0303": 3995,
+ "MN0901": 3800,
+ "MN1203": 3142,
+ "QN0202": 2650,
+ "QN0203": 2825,
+ "QN0301": 2398,
+ "QN0303": 2495,
+ "QN0401": 2425,
+ "QN0402": 2738,
+ "QN0501": 2172,
+ "QN0502": 2788,
+ "QN0503": 2442,
+ "QN0504": 2150,
+ "QN0601": 2800,
+ "QN0602": 2650,
+ "QN0801": 2498,
+ "QN0901": 2414,
+ "QN0902": 2050,
+ "QN0903": 1900,
+ "QN0905": 2012,
+ "QN1102": 2450,
+ "QN1201": 2800,
+ "QN1206": 2128,
+ "QN1303": 2050
+};
+const green=['#e5f5e0','#c7e9c0','#a1d99b','#74c476','#41ab5d','#238b45','#006d2c','#00441b'];
+const rentMin=Math.min(...Object.values(rents)),rentMax=Math.max(...Object.values(rents));
+let rentMode=false;
+function setLayer(showRent){
+ rentMode=showRent;
+ document.body.classList.toggle('rent-mode',showRent);
+ $('heatLayer').setAttribute('aria-pressed',String(!showRent));
+ $('rentLayer').setAttribute('aria-pressed',String(showRent));
+ const key=document.querySelector('.key');
+ key.querySelector('div').textContent=showRent?'1-bedroom asking rent / mo':'Heat & hot-water reports';
+ key.querySelector('small').replaceChildren(showRent?'$'+format(rentMin):'FEWER',element('span',showRent?'$'+format(rentMax):'MORE'));
+ key.querySelector('p').replaceChildren(element('i',''),showRent?' No matched rent':' Sparse data');
+ update();
+}
+$('heatLayer').onclick=()=>setLayer(false);
+$('rentLayer').onclick=()=>setLayer(true);
 let visible=[];
 function paint(){
   ctx.clearRect(0,0,width,height);
@@ -55,14 +125,19 @@ function paint(){
   for(let x=width/2%44;x<width;x+=44){ctx.moveTo(x,0);ctx.lineTo(x,height)}
   for(let y=height/2%44;y<height;y+=44){ctx.moveTo(0,y);ctx.lineTo(width,y)}ctx.stroke();
   ctx.save();let [ox,oy]=screen(0,0);ctx.translate(ox,oy);ctx.scale(scale(),scale());
-  if(texture.complete&&texture.naturalWidth)ctx.drawImage(texture,0,0,W,H);
+  if(!rentMode&&texture.complete&&texture.naturalWidth)ctx.drawImage(texture,0,0,W,H);
   const [left,top]=world(-10,-10),[right,bottom]=world(width+10,height+10);
   for(const a of neighborhoods.values()){
     const [l,t,r,b]=a.bounds;if(l>right||r<left||t>bottom||b<top)continue;
+    if(rentMode){
+     const rent=rents[a.id];
+     ctx.fillStyle=rent?green[Math.min(7,Math.floor(8*(rent-rentMin)/(rentMax-rentMin)))]: '#666970';
+     ctx.fill(a.path,'evenodd');
+    }
     ctx.lineWidth=(chosen===a?2:.65)/scale();ctx.strokeStyle=chosen===a?'#fff4de':'#131d3260';ctx.stroke(a.path);
   }
   ctx.restore();visible=[];
-  if(z>=6){
+  if(!rentMode&&z>=6){
     for(const a of addresses){if(a.x===null||a.x<left||a.x>right||a.y<top||a.y>bottom)continue;
       let [x,y]=screen(a.x,a.y);visible.push([a,x,y]);ctx.beginPath();ctx.arc(x,y,z>=15?4.5:3,0,Math.PI*2);
       ctx.fillStyle=a.color;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#212537';ctx.stroke()}
@@ -75,11 +150,11 @@ function paint(){
     const street=a.name.replace(/^\S+\s+/,'');if(!street)continue;
     label(street,x,y-9,11);occupied.push([x,y])}
   }
-  if(z>=3.5&&z<6){const occupied=[];for(const a of neighborhoods.values()){if(!a.count)continue;const [l,t,r,b]=a.bounds,[x,y]=screen((l+r)/2,(t+b)/2);
+  if(z>=3.5&&(rentMode||z<6)){const occupied=[];for(const a of neighborhoods.values()){if(!a.count&&!rentMode)continue;const [l,t,r,b]=a.bounds,[x,y]=screen((l+r)/2,(t+b)/2);
     if(x<20||x>width-20||y<20||y>height-20||occupied.some(v=>Math.abs(x-v[0])<135&&Math.abs(y-v[1])<32))continue;
     label(a.name,x,y,12);occupied.push([x,y])}}
   if(chosen&&chosen.kind!=='area'&&chosen.x!==null){const [x,y]=screen(chosen.x,chosen.y);ctx.beginPath();ctx.arc(x,y,10,0,7);ctx.lineWidth=3;ctx.strokeStyle='white';ctx.stroke()}
-  $('hint').textContent=z<6?'Zoom in to see buildings':'Tap a building';
+  $('hint').textContent=rentMode?'Tap a neighborhood for rent':z<6?'Zoom in to see buildings':'Tap a building';
 }
 function zoomTo(next,x=width/2,y=height/2){
   const [wx,wy]=world(x,y);z=Math.max(.85,Math.min(70,next));
@@ -135,6 +210,10 @@ function renderCard(){
  const area=a.kind==='area',near=neighborhoods.get(a.area);
  card.append(element('small',area?'NEIGHBORHOOD':near?.name||a.boro),element('h2',a.name));
  if(a.neighborOf)card.append(element('p',a.neighborOf+' isn’t in the dataset. Your closest neighbor with reports is '+a.name+'.','muted'));
+ const rentArea=area?a:near;
+ const rent=rents[rentArea?.id];
+ const rentNote=element('p',rent?'1-bedroom in '+rentArea.name+' · $'+format(rent)+'/mo asking':'Neighborhood rent unavailable','rent-reading');
+ card.append(rentNote);
  if(a.kind==='directory'){card.append(element('p','No matched heat reports.'),element('p','NYC recognizes this address, but it has no matching entry in the season snapshot. Alternate addresses can have separate records.','muted'));return}
  if(area&&!a.count){card.append(element('p','No matched reporting addresses in this area.'));return}
  const options=area?['Borough','NYC']:[...(near?['Neighborhood']:[]),'Borough','NYC'];
@@ -160,6 +239,7 @@ function renderCard(){
  for(const v of options){const btn=element('button',v);btn.setAttribute('aria-pressed',String(scope===v));btn.onclick=()=>{scope=v;renderCard();[...card.querySelectorAll('.switch button')].find(x=>x.textContent===v)?.focus()};switches.append(btn)}card.append(switches);
  const bar=element('div','','scale'),tick=element('i','');tick.style.left='calc('+rank+'% - 2px)';bar.append(tick);card.append(bar);
  card.append(element('p',cohort.length>1?'Compared with '+format(cohort.length)+(area?' neighborhoods in ':' reporting addresses in ')+place+'.':'Only one match in this group.','muted'));
+ card.append(rentNote);
  if(!area&&a.x===null)card.append(element('small','Coordinates unavailable'));
 }
 let lookupVersion=0;
