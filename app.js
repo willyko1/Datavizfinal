@@ -95,6 +95,39 @@ function select(a,fly=true){
  renderCard();update();
 }
 function element(tag,content,cls){const node=document.createElement(tag);node.textContent=content;if(cls)node.className=cls;return node}
+const winterLines = {
+ warm: [
+  ['Look at you, ', '! The puffer can stay by the door.'],
+  ['Wait, ', '? You might get to wear shorts indoors.'],
+  ['You made the ', '! Guess the radiator showed up to work.'],
+  ['Oh, you’re ', '? The blanket is mostly for vibes.'],
+  ['Okay, ', '! Your toes might make it to March.'],
+  ['You’re ', ', so yeah, you can probably take your coat off.']
+ ],
+ middle: [
+  ['You landed in the ', '. Keep the hoodie within reach.'],
+  ['Hmm, ', '? Could go either way. Keep the receipt on that space heater.'],
+  ['So you’re ', '… is your radiator working part-time?'],
+  ['Call it ', '. I’d keep a second blanket on standby.'],
+  ['Oh, ', '? Socks in bed are on the table.'],
+  ['You’re ', '. Depends how much you trust that radiator.']
+ ],
+ cold: [
+  ['Oh… you’re ', ' 😭 You’re wearing the puffer to bed.'],
+  ['You’re ', '? “Heat included” is doing a lot of work here.'],
+  ['Hold up, ', '? Is your radiator just decorative?'],
+  ['You’re ', '?! Your fridge might be warmer.'],
+  ['Oh… you’re ', '? Might as well sleep on the sidewalk 😭'],
+  ['Oof, ', '. Hope you like sleeping in jeans.']
+ ]
+};
+function winterLine(location, rank) {
+ const lines = rank <= 30 ? winterLines.warm : rank >= 75 ? winterLines.cold : winterLines.middle;
+ const key = [location.kind, location.boro, location.name, location.zip].join('|');
+ let hash = 2166136261;
+ for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+ return lines[(hash >>> 0) % lines.length];
+}
 function renderCard(){
  const a=chosen,card=$('card');card.replaceChildren();card.hidden=false;
  const close=element('button','×','close');close.setAttribute('aria-label','Close building or neighborhood');close.onclick=hideCard;card.append(close);
@@ -109,16 +142,13 @@ function renderCard(){
  const place=scope==='NYC'?'NYC':scope==='Borough'?a.boro:near.name;
  if(cohort.length>1){
   const top=Math.max(1,Math.round(rank));
-  const headline=element('p',rank>50?'Oh… you’re ':'You’re ');
+  const [opening, punchline]=winterLine(a,rank);
+  const headline=element('p',opening);
   const percent=element('strong','top '+top+'%');
   percent.style.cssText='display:inline-block;font-size:1.35em;letter-spacing:-.045em';
   headline.style.cssText='font-size:26px;line-height:1.15;margin:14px 0 4px;font-weight:600';
-  headline.append(percent,' in '+place+(rank>50?' 😭':'!'));
+  headline.append(percent,' in '+place+punchline);
   card.append(headline,element('small',area?'FOR FEWEST REPORTS PER REPORTING ADDRESS (MEDIAN)':'FOR FEWEST HEAT & HOT-WATER REPORTS'));
-  const comment=rank>=75?'You’re wearing the puffer to bed.':rank<=30?'The puffer can stay by the door.':'Keep the hoodie within reach.';
-  const joke=element('p',comment);
-  joke.style.cssText='font:italic 22px/1.2 Georgia;margin:12px 0';
-  card.append(joke);
  }
  card.append(element('p',area?format(metric)+' median reports per reporting address.':format(metric)+' heat / hot-water report'+(metric===1?'':'s')+' this season.'));
  const switches=element('div','','switch');
