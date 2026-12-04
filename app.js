@@ -148,6 +148,9 @@ function renderCard(){
   const headline=element('p',opening);
   const percent=element('strong','top '+top+'%');
   percent.style.cssText='display:inline-block;font-size:1.35em;letter-spacing:-.045em';
+  // Darker map shades keep the rank legible on the cream result card.
+  const rankInk=['#ad302c','#a33c2c','#8f4934','#765743','#526571','#396581','#335993','#263e81'];
+  percent.style.color=rankInk[Math.min(7,Math.floor(rank*0.08))];
   headline.style.cssText='font-size:26px;line-height:1.15;margin:14px 0 4px;font-weight:600';
   headline.append(percent,' in '+place+punchline);
   card.append(headline,element('small',area?'FOR FEWEST REPORTS PER REPORTING ADDRESS (MEDIAN)':'FOR FEWEST HEAT & HOT-WATER REPORTS'));
