@@ -106,15 +106,25 @@ function renderCard(){
  const groupKey=area?'areas:'+(scope==='NYC'?'city':a.boro):scope==='NYC'?'city':scope==='Borough'?'b:'+a.boro:'a:'+a.area;
  const cohort=groups.get(groupKey),metric=a.n;
  const rank=stats(cohort,metric).rank;
- const title=rank>=75?'Busy winter.':rank<=30?'Quieter winter.':'Middle of the pack.';
- const hero=element('p',title);hero.style.cssText='font:italic 29px Georgia;margin:15px 0 7px';card.append(hero);
+ const place=scope==='NYC'?'NYC':scope==='Borough'?a.boro:near.name;
+ if(cohort.length>1){
+  const top=Math.max(1,Math.round(rank));
+  const headline=element('p',rank>=75?'Oh… you’re ':'You’re ');
+  const percent=element('strong','top '+top+'%');
+  percent.style.cssText='display:inline-block;font-size:1.35em;letter-spacing:-.045em';
+  headline.style.cssText='font-size:26px;line-height:1.15;margin:14px 0 4px;font-weight:600';
+  headline.append(percent,' in '+place+(rank>=75?' 😭':'!'));
+  card.append(headline,element('small',area?'FOR FEWEST REPORTS PER REPORTING ADDRESS (MEDIAN)':'FOR FEWEST HEAT & HOT-WATER REPORTS'));
+  const comment=rank>=75?'You’re wearing the puffer to bed.':rank<=30?'The puffer can stay by the door.':'Keep the hoodie within reach.';
+  const joke=element('p',comment);
+  joke.style.cssText='font:italic 22px/1.2 Georgia;margin:12px 0';
+  card.append(joke);
+ }
  card.append(element('p',area?format(metric)+' median reports per reporting address.':format(metric)+' heat / hot-water report'+(metric===1?'':'s')+' this season.'));
  const switches=element('div','','switch');
  for(const v of options){const btn=element('button',v);btn.setAttribute('aria-pressed',String(scope===v));btn.onclick=()=>{scope=v;renderCard();[...card.querySelectorAll('.switch button')].find(x=>x.textContent===v)?.focus()};switches.append(btn)}card.append(switches);
  const bar=element('div','','scale'),tick=element('i','');tick.style.left='calc('+rank+'% - 2px)';bar.append(tick);card.append(bar);
- const rounded=Math.round(rank),suffix=rounded%100>=11&&rounded%100<=13?'th':({1:'st',2:'nd',3:'rd'}[rounded%10]||'th');
- const place=scope==='NYC'?'NYC':scope==='Borough'?a.boro:near.name;
- card.append(element('p',cohort.length>1?rounded+suffix+' percentile among '+format(cohort.length)+(area?' neighborhoods in ':' reporting addresses in ')+place+'.':'Only one matching address in this group.','muted'));
+ card.append(element('p',cohort.length>1?'Compared with '+format(cohort.length)+(area?' neighborhoods in ':' reporting addresses in ')+place+'.':'Only one match in this group.','muted'));
  if(!area&&a.x===null)card.append(element('small','Coordinates unavailable'));
 }
 let lookupVersion=0;
