@@ -4,5 +4,5 @@
 #layers{display:inline-flex;gap:3px;margin-top:8px;padding:3px;border:1px solid #535760;border-radius:10px;background:#20252d}
 #layers button{padding:7px 13px;border-radius:7px;font-size:13px}
 #layers button[aria-pressed=true]{background:#f6f1e6;color:#20252d}
-.rent-mode .ramp{background:linear-gradient(90deg,#e5f5e0,#a1d99b,#41ab5d,#006d2c,#00441b)}
+.rent-mode .ramp{background:linear-gradient(90deg,#343f83,#548bb7,#dbd4c2,#ed9877,#f36050)}
 #card .rent-reading{padding-top:9px;border-top:1px solid #d6d3ca}
