@@ -109,11 +109,11 @@ function renderCard(){
  const place=scope==='NYC'?'NYC':scope==='Borough'?a.boro:near.name;
  if(cohort.length>1){
   const top=Math.max(1,Math.round(rank));
-  const headline=element('p',rank>=75?'Oh… you’re ':'You’re ');
+  const headline=element('p',rank>50?'Oh… you’re ':'You’re ');
   const percent=element('strong','top '+top+'%');
   percent.style.cssText='display:inline-block;font-size:1.35em;letter-spacing:-.045em';
   headline.style.cssText='font-size:26px;line-height:1.15;margin:14px 0 4px;font-weight:600';
-  headline.append(percent,' in '+place+(rank>=75?' 😭':'!'));
+  headline.append(percent,' in '+place+(rank>50?' 😭':'!'));
   card.append(headline,element('small',area?'FOR FEWEST REPORTS PER REPORTING ADDRESS (MEDIAN)':'FOR FEWEST HEAT & HOT-WATER REPORTS'));
   const comment=rank>=75?'You’re wearing the puffer to bed.':rank<=30?'The puffer can stay by the door.':'Keep the hoodie within reach.';
   const joke=element('p',comment);
