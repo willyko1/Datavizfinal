@@ -89,6 +89,7 @@ function center(x,y,level){z=Math.max(1,Math.min(70,level));cx=x;cy=y;constrain(
 function hideCard(){chosen=null;$('card').hidden=true;update()}
 function home(){hideCard();$('search').value='';$('results').hidden=true;center(W/2,H/2,1)}
 function select(a,fly=true){
+ ++lookupVersion;
  chosen=a;scope='NYC';$('results').hidden=true;$('search').blur();
  if(fly&&a.kind!=='area'&&a.x!==null)center(a.x,a.y,16);
  if(fly&&a.kind==='area'){const [l,t,r,b]=a.bounds;center((l+r)/2,(t+b)/2,Math.min(width/(r-l+25),height/(b-t+25))*.6/fit)}
@@ -133,6 +134,7 @@ function renderCard(){
  const close=element('button','×','close');close.setAttribute('aria-label','Close building or neighborhood');close.onclick=hideCard;card.append(close);
  const area=a.kind==='area',near=neighborhoods.get(a.area);
  card.append(element('small',area?'NEIGHBORHOOD':near?.name||a.boro),element('h2',a.name));
+ if(a.neighborOf)card.append(element('p',a.neighborOf+' isn’t in the dataset. Your closest neighbor with reports is '+a.name+'.','muted'));
  if(a.kind==='directory'){card.append(element('p','No matched heat reports.'),element('p','NYC recognizes this address, but it has no matching entry in the season snapshot. Alternate addresses can have separate records.','muted'));return}
  if(area&&!a.count){card.append(element('p','No matched reporting addresses in this area.'));return}
  const options=area?['Borough','NYC']:[...(near?['Neighborhood']:[]),'Borough','NYC'];
@@ -158,25 +160,54 @@ function renderCard(){
  if(!area&&a.x===null)card.append(element('small','Coordinates unavailable'));
 }
 let lookupVersion=0;
+function selectDirectoryAddress(feature){
+ const p=feature.properties,[lon,lat]=feature.geometry.coordinates;
+ const name=p.housenumber+' '+p.street;
+ const streetKey=normalize(name);
+ const exact=addresses.find(a=>normalize(a.name)===streetKey &&
+   (p.postalcode ? a.zip===p.postalcode : a.boro===p.borough));
+ if(exact){select(exact);return}
+ const radians=Math.PI/180;
+ const cosLat=Math.cos(lat*radians);
+ let nearest=null,best=Infinity;
+ for(const a of addresses){
+  if(!Number.isFinite(a.x)||!Number.isFinite(a.y))continue;
+  const latitude=40.925-a.y/2700,longitude=a.x/2050-74.27;
+  const distance=Math.sin((latitude-lat)*radians/2)**2+
+    cosLat*Math.cos(latitude*radians)*Math.sin((longitude-lon)*radians/2)**2;
+  if(distance<best){best=distance;nearest=a}
+ }
+ if(nearest)select({...nearest,neighborOf:name});
+ else select({kind:'directory',name,boro:p.borough,x:(lon+74.27)*2050,y:(40.925-lat)*2700});
+}
 async function directoryLookup(query,box){
  const version=++lookupVersion;
- const status=element('p','Checking NYC’s address directory…');box.replaceChildren(status);
+ box.hidden=false;box.replaceChildren(element('p','Finding that NYC address…'));
  try{
   const url=new URL('https://geosearch.planninglabs.nyc/v2/search');
   url.searchParams.set('text',query);url.searchParams.set('size','5');
   const response=await fetch(url);
   if(!response.ok)throw Error();
-  const {features}=await response.json();if(version!==lookupVersion)return;
-  box.replaceChildren();for(const feature of features||[]){
-    const p=feature.properties,[lon,lat]=feature.geometry.coordinates;
-    if(!p.housenumber||!p.street||lon < -74.27||lon > -73.69||lat<40.48||lat>40.93)continue;
-    const name=p.housenumber+' '+p.street,x=(lon+74.27)*2050,y=(40.925-lat)*2700;
-    const match=addresses.find(a=>a.x!==null&&Math.hypot(a.x-x,a.y-y)<1.5&&normalize(a.name)===normalize(name));
-    const btn=element('button',name);btn.append(element('small',p.label||'NYC address'));
-    btn.onclick=()=>select(match||{kind:'directory',name,boro:p.borough||'NYC',x,y});box.append(btn);
+  const {features}=await response.json();if(version!==lookupVersion||box.hidden)return;
+  const candidates=(features||[]).filter(({properties:p,geometry})=>{
+   const [lon,lat]=geometry?.coordinates||[];
+   return p?.housenumber===query.trim().split(/\s+/)[0]&&p.street&&lon>=-74.27&&lon<=-73.69&&lat>=40.48&&lat<=40.93;
+  });
+  const q=normalize(query);
+  const sameStreet=candidates.filter(({properties:p})=>{
+   const street=normalize(p.housenumber+' '+p.street);
+   return q===street||q.startsWith(street+' ');
+  });
+  const matches=sameStreet.length?sameStreet:candidates;
+  if(matches.length===1){selectDirectoryAddress(matches[0]);return}
+  box.replaceChildren();
+  for(const f of matches){
+   const p=f.properties,btn=element('button',p.housenumber+' '+p.street);
+   btn.append(element('small',p.label||p.borough));
+   btn.onclick=()=>selectDirectoryAddress(f);box.append(btn);
   }
-  if(!box.children.length)box.append(element('p','No directory match. Try the house number, street and borough.'));
- }catch{if(version===lookupVersion)status.textContent='Directory unavailable. The saved winter map still works offline.'}
+  if(!matches.length)box.append(element('p','No directory match. Try the house number, street and borough.'));
+ }catch{if(version===lookupVersion)box.replaceChildren(element('p','NYC address lookup is unavailable. Try again in a moment.'))}
 }
 function results(){
  ++lookupVersion;
@@ -186,8 +217,8 @@ function results(){
  const areas=[...neighborhoods.values()].filter(a=>match(a.search)).slice(0,4);
  const found=addresses.filter(a=>match(a.search)).sort((a,b)=>Number(b.search.startsWith(q))-Number(a.search.startsWith(q))||a.name.localeCompare(b.name)).slice(0,8-areas.length);
  for(const a of [...areas,...found]){const btn=element('button',a.name);btn.append(element('small',(a.kind==='area'?'Neighborhood':a.zip||'Address')+' · '+a.boro));btn.onclick=()=>select(a);box.append(btn)}
- if(!box.children.length)box.append(element('p','No reporting address matches that search.'));
- if(/^\d/.test(q)){const lookup=element('button','Look up in NYC address directory ↗');lookup.onclick=()=>directoryLookup($('search').value,box);box.append(lookup)}
+ if(!box.children.length&&!/^\d/.test(q))box.append(element('p','No reporting address matches that search.'));
+ if(/^\d/.test(q)){const lookup=element('button','Look up in NYC address directory ↗');lookup.onclick=()=>directoryLookup($('search').value,box);if(found.some(a=>normalize(a.name)===q))box.append(lookup);else box.prepend(lookup)}
 }
 $('search').oninput=results;$('search').onfocus=results;
 $('form').onsubmit=e=>{e.preventDefault();$('results').querySelector('button')?.click()};
