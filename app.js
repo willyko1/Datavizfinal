@@ -189,48 +189,14 @@ const rents={
 };
 const boroughRents={"Bronx": 2800.0, "Brooklyn": 3500.0, "Manhattan": 4936.0, "Queens": 2900.0, "Staten Island": 2195.0};
 const residential=a=>a&&Number(a.id.slice(-2))<50;
-const rentValues=Object.values(rents).sort((a,b)=>a-b);
-const rentRank=value=>stats(rentValues,value).rank/100;
-let rentTexture;
-function buildRentTexture(){
- const step=3, layer=document.createElement('canvas');
- layer.width=Math.ceil(W/step);layer.height=Math.ceil(H/step);
- const g=layer.getContext('2d',{willReadFrequently:true});
- const samples=new Map(), codes=new Map();
- g.scale(1/step,1/step);
- for(const a of neighborhoods.values()){
-  const [l,t,r,b]=a.bounds;
-  if(residential(a)){
-   if(!samples.has(a.boro)){samples.set(a.boro,[]);codes.set(codes.size+1,a.boro)}
-   if(rents[a.id])samples.get(a.boro).push({x:(l+r)/2,y:(t+b)/2,rank:rentRank(rents[a.id])});
-   g.fillStyle='rgb('+[...codes.keys()].find(k=>codes.get(k)===a.boro)+',0,0)';
-  }else g.fillStyle='#ffff00';
-  g.fill(a.path,'evenodd');
- }
- const raster=g.getImageData(0,0,layer.width,layer.height),pixels=raster.data;
- const stops=[[52,63,131],[84,139,183],[219,212,194],[237,152,119],[243,96,80]];
- for(let i=0;i<pixels.length;i+=4){
-  if(!pixels[i+3])continue;
-  const points=pixels[i+1]===0&&samples.get(codes.get(pixels[i]));
-  if(!points){pixels.set([102,105,112],i);continue}
-  const x=((i/4)%layer.width+.5)*step,y=(Math.floor(i/4/layer.width)+.5)*step;
-  let total=0,weights=0;
-  for(const p of points){
-   const d2=(x-p.x)**2+(y-p.y)**2+1,w=1/(d2*d2);
-   total+=p.rank*w;weights+=w;
-  }
-  const pos=Math.max(0,Math.min(4,(weights?total/weights:rentRank(boroughRents[codes.get(pixels[i])]))*4)),j=Math.min(3,Math.floor(pos));
-  for(let c=0;c<3;c++)pixels[i+c]=stops[j][c]+(pos-j)*(stops[j+1][c]-stops[j][c]);
- }
- g.putImageData(raster,0,0);
- return layer;
-}
+const rentTexture=new Image();
+rentTexture.onload=update;
+rentTexture.src='data/rent.webp';
 let rentMode=false;
 function setLayer(showRent){
  rentMode=showRent;
  $('season').textContent=showRent?'STREETEASY · RECENT RENTS':'OCT 2025 — MAY 2026';
  if(chosen)renderCard();
- if(showRent&&!rentTexture)rentTexture=buildRentTexture();
  document.body.classList.toggle('rent-mode',showRent);
  $('heatLayer').setAttribute('aria-pressed',String(!showRent));
  $('rentLayer').setAttribute('aria-pressed',String(showRent));
@@ -250,10 +216,11 @@ function paint(){
   for(let y=height/2%44;y<height;y+=44){ctx.moveTo(0,y);ctx.lineTo(width,y)}ctx.stroke();
   ctx.save();let [ox,oy]=screen(0,0);ctx.translate(ox,oy);ctx.scale(scale(),scale());
   if(!rentMode&&texture.complete&&texture.naturalWidth)ctx.drawImage(texture,0,0,W,H);
-  if(rentMode)ctx.drawImage(rentTexture,0,0,rentTexture.width*3,rentTexture.height*3);
+  if(rentMode&&rentTexture.complete&&rentTexture.naturalWidth)ctx.drawImage(rentTexture,0,0,W,H);
   const [left,top]=world(-10,-10),[right,bottom]=world(width+10,height+10);
   for(const a of neighborhoods.values()){
     const [l,t,r,b]=a.bounds;if(l>right||r<left||t>bottom||b<top)continue;
+    if(rentMode&&chosen!==a)continue;
     ctx.lineWidth=(chosen===a?2:.65)/scale();ctx.strokeStyle=chosen===a?'#fff4de':'#131d3260';ctx.stroke(a.path);
   }
   ctx.restore();visible=[];
