@@ -6,3 +6,34 @@
 #layers button[aria-pressed=true]{background:#f6f1e6;color:#20252d}
 .rent-mode .ramp{background:linear-gradient(90deg,#343f83,#548bb7,#dbd4c2,#ed9877,#f36050)}
 #card .rent-reading{padding-top:9px;border-top:1px solid #d6d3ca}
+
+/* Phone layout for visitors opening the atlas from the exhibit. */
+@media (max-width: 720px), (hover: none) and (max-height: 510px) {
+  main { height: 100dvh; }
+  header { top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); justify-content: space-between; }
+  header .mark { width: 36px; height: 36px; font-size: 30px; }
+  header h1 { font-size: 23px; }
+  #about { min-width: 44px; min-height: 44px; }
+  #season { top: calc(max(8px, env(safe-area-inset-top)) + 50px); right: 14px; font-size: 9px; }
+  .find { top: calc(max(8px, env(safe-area-inset-top)) + 70px); left: max(12px, env(safe-area-inset-left)); width: calc(100% - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right))); }
+  .find input { font-size: 16px; }
+  .find kbd { display: none; }
+  #layers { margin-top: 5px; }
+  #layers button, #results button, .switch button, .close { min-height: 44px; }
+  .close { min-width: 44px; }
+  #results { max-height: min(38dvh, 18rem); overscroll-behavior: contain; }
+  .find:has(#results:not([hidden])) #layers { display: none; }
+  .key { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); width: min(164px, calc(100% - 162px)); font-size: 12px; padding: 9px; }
+  .tools { bottom: max(8px, env(safe-area-inset-bottom)); right: max(8px, env(safe-area-inset-right)); }
+  .tools button { width: 44px; height: 44px; }
+  #hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 92px); }
+  #card { top: auto; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: min(49dvh, calc(100dvh - 185px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; }
+  body:has(#card:not([hidden])) :is(.key, .tools, #hint) { visibility: hidden; }
+  dialog { width: min(410px, calc(100% - 24px)); max-height: 84dvh; overflow: auto; }
+}
+@media (orientation: landscape) and (hover: none) and (max-height: 510px) {
+  header, .find { width: min(38vw, 300px); }
+  #season { top: max(10px, env(safe-area-inset-top)); }
+  .find { top: calc(max(8px, env(safe-area-inset-top)) + 52px); }
+  #card { left: auto; width: 48vw; max-height: calc(100dvh - 50px - env(safe-area-inset-bottom)); }
+}
