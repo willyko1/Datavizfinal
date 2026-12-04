@@ -48,65 +48,109 @@ function resize(){
 const palette=['#f37865','#ed9877','#e4c6a5','#b3cfbc','#77b6c3','#548bb7','#465da3','#343f83'];
 for(const a of addresses){a.color=palette[Math.min(7,Math.floor(stats(groups.get('city'),a.n).rank*0.08))]}
 const labels=[['THE BRONX',-73.865,40.858],['QUEENS',-73.806,40.731],['BROOKLYN',-73.945,40.655],['MANHATTAN',-73.974,40.785],['STATEN ISLAND',-74.147,40.581]];
-// StreetEasy medianAskingRent_OneBd, Oct 2025–May 2026: median of eight monthly medians.
+// StreetEasy medianAskingRent_OneBd, latest published month in the downloaded release.
 const rents={
- "BK0101": 4484,
- "BK0102": 4550,
- "BK0201": 4468,
- "BK0203": 4354,
- "BK0204": 3798,
- "BK0602": 3719,
- "BK0801": 4478,
- "BK1001": 2200,
- "BK1002": 2050,
- "BK1101": 2074,
- "BK1102": 2125,
- "BK1202": 2050,
- "BK1203": 2500,
- "BK1303": 2425,
- "BK1401": 2800,
- "BK1403": 2374,
- "BK1602": 1948,
- "BK1801": 1950,
- "BK1803": 1998,
- "BX0303": 1775,
- "BX0402": 1774,
- "BX0602": 2007,
- "BX0702": 1988,
- "BX0703": 1914,
- "MN0202": 5500,
- "MN0203": 5448,
- "MN0302": 4040,
- "MN0303": 3995,
- "MN0901": 3800,
- "MN1203": 3142,
- "QN0202": 2650,
- "QN0203": 2825,
- "QN0301": 2398,
- "QN0303": 2495,
- "QN0401": 2425,
- "QN0402": 2738,
- "QN0501": 2172,
- "QN0502": 2788,
- "QN0503": 2442,
- "QN0504": 2150,
- "QN0601": 2800,
+ "BK0101": 4700,
+ "BK0102": 4695,
+ "BK0201": 4635,
+ "BK0203": 4453,
+ "BK0204": 3950,
+ "BK0602": 4000,
+ "BK0801": 4600,
+ "BK1001": 2300,
+ "BK1002": 2100,
+ "BK1101": 2150,
+ "BK1102": 2100,
+ "BK1202": 2300,
+ "BK1203": 2498,
+ "BK1303": 2500,
+ "BK1401": 2995,
+ "BK1403": 2690,
+ "BK1602": 2000,
+ "BK1801": 1850,
+ "BK1803": 2000,
+ "BX0102": 1650,
+ "BX0303": 1950,
+ "BX0402": 2150,
+ "BX0602": 2000,
+ "BX0603": 2200,
+ "BX0702": 1933,
+ "BX0703": 2000,
+ "BX0904": 2500,
+ "BX1102": 2099,
+ "MN0202": 6100,
+ "MN0203": 5495,
+ "MN0302": 4495,
+ "MN0303": 4100,
+ "MN0901": 3900,
+ "MN1203": 2550,
+ "QN0202": 2695,
+ "QN0203": 2600,
+ "QN0301": 2600,
+ "QN0302": 1900,
+ "QN0303": 2095,
+ "QN0401": 2450,
+ "QN0402": 2650,
+ "QN0501": 2450,
+ "QN0502": 2949,
+ "QN0503": 1900,
+ "QN0504": 2050,
+ "QN0601": 2700,
  "QN0602": 2650,
- "QN0801": 2498,
- "QN0901": 2414,
- "QN0902": 2050,
- "QN0903": 1900,
- "QN0905": 2012,
- "QN1102": 2450,
- "QN1201": 2800,
- "QN1206": 2128,
- "QN1303": 2050
+ "QN0701": 2000,
+ "QN0801": 2385,
+ "QN0901": 2598,
+ "QN0902": 2000,
+ "QN0903": 2050,
+ "QN0905": 2300,
+ "QN1002": 2385,
+ "QN1101": 2100,
+ "QN1102": 2575,
+ "QN1201": 2700,
+ "QN1206": 2195,
+ "QN1302": 2295,
+ "QN1303": 2243
 };
-const green=['#e5f5e0','#c7e9c0','#a1d99b','#74c476','#41ab5d','#238b45','#006d2c','#00441b'];
 const rentMin=Math.min(...Object.values(rents)),rentMax=Math.max(...Object.values(rents));
+let rentTexture;
+function buildRentTexture(){
+ const step=3, layer=document.createElement('canvas');
+ layer.width=Math.ceil(W/step);layer.height=Math.ceil(H/step);
+ const g=layer.getContext('2d',{willReadFrequently:true});
+ const samples=new Map(), codes=new Map();
+ g.scale(1/step,1/step);
+ for(const a of neighborhoods.values()){
+  const [l,t,r,b]=a.bounds;
+  if(rents[a.id]){
+   if(!samples.has(a.boro)){samples.set(a.boro,[]);codes.set(codes.size+1,a.boro)}
+   samples.get(a.boro).push({x:(l+r)/2,y:(t+b)/2,rent:rents[a.id]});
+   g.fillStyle='rgb('+[...codes.keys()].find(k=>codes.get(k)===a.boro)+',0,0)';
+  }else g.fillStyle='#ffff00';
+  g.fill(a.path,'evenodd');
+ }
+ const raster=g.getImageData(0,0,layer.width,layer.height),pixels=raster.data;
+ const stops=[[229,245,224],[161,217,155],[65,171,93],[0,109,44],[0,68,27]];
+ for(let i=0;i<pixels.length;i+=4){
+  if(!pixels[i+3])continue;
+  const points=pixels[i+1]===0&&samples.get(codes.get(pixels[i]));
+  if(!points){pixels.set([102,105,112],i);continue}
+  const x=((i/4)%layer.width+.5)*step,y=(Math.floor(i/4/layer.width)+.5)*step;
+  let total=0,weights=0;
+  for(const p of points){
+   const d2=(x-p.x)**2+(y-p.y)**2+1,w=1/(d2*d2);
+   total+=p.rent*w;weights+=w;
+  }
+  const pos=Math.max(0,Math.min(4,(total/weights-rentMin)/(rentMax-rentMin)*4)),j=Math.min(3,Math.floor(pos));
+  for(let c=0;c<3;c++)pixels[i+c]=stops[j][c]+(pos-j)*(stops[j+1][c]-stops[j][c]);
+ }
+ g.putImageData(raster,0,0);
+ return layer;
+}
 let rentMode=false;
 function setLayer(showRent){
  rentMode=showRent;
+ $('season').textContent=showRent?'STREETEASY · RECENT RENTS':'OCT 2025 — MAY 2026';
+ if(showRent&&!rentTexture)rentTexture=buildRentTexture();
  document.body.classList.toggle('rent-mode',showRent);
  $('heatLayer').setAttribute('aria-pressed',String(!showRent));
  $('rentLayer').setAttribute('aria-pressed',String(showRent));
@@ -126,14 +170,10 @@ function paint(){
   for(let y=height/2%44;y<height;y+=44){ctx.moveTo(0,y);ctx.lineTo(width,y)}ctx.stroke();
   ctx.save();let [ox,oy]=screen(0,0);ctx.translate(ox,oy);ctx.scale(scale(),scale());
   if(!rentMode&&texture.complete&&texture.naturalWidth)ctx.drawImage(texture,0,0,W,H);
+  if(rentMode)ctx.drawImage(rentTexture,0,0,rentTexture.width*3,rentTexture.height*3);
   const [left,top]=world(-10,-10),[right,bottom]=world(width+10,height+10);
   for(const a of neighborhoods.values()){
     const [l,t,r,b]=a.bounds;if(l>right||r<left||t>bottom||b<top)continue;
-    if(rentMode){
-     const rent=rents[a.id];
-     ctx.fillStyle=rent?green[Math.min(7,Math.floor(8*(rent-rentMin)/(rentMax-rentMin)))]: '#666970';
-     ctx.fill(a.path,'evenodd');
-    }
     ctx.lineWidth=(chosen===a?2:.65)/scale();ctx.strokeStyle=chosen===a?'#fff4de':'#131d3260';ctx.stroke(a.path);
   }
   ctx.restore();visible=[];
@@ -212,7 +252,7 @@ function renderCard(){
  if(a.neighborOf)card.append(element('p',a.neighborOf+' isn’t in the dataset. Your closest neighbor with reports is '+a.name+'.','muted'));
  const rentArea=area?a:near;
  const rent=rents[rentArea?.id];
- const rentNote=element('p',rent?'1-bedroom in '+rentArea.name+' · $'+format(rent)+'/mo asking':'Neighborhood rent unavailable','rent-reading');
+ const rentNote=element('p',rent?'1-bedroom in '+rentArea.name+' · $'+format(rent)+'/mo · StreetEasy':'Neighborhood rent unavailable','rent-reading');
  card.append(rentNote);
  if(a.kind==='directory'){card.append(element('p','No matched heat reports.'),element('p','NYC recognizes this address, but it has no matching entry in the season snapshot. Alternate addresses can have separate records.','muted'));return}
  if(area&&!a.count){card.append(element('p','No matched reporting addresses in this area.'));return}
@@ -234,7 +274,7 @@ function renderCard(){
   headline.append(percent,' in '+place+punchline);
   card.append(headline,element('small',area?'FOR FEWEST REPORTS PER REPORTING ADDRESS (MEDIAN)':'FOR FEWEST HEAT & HOT-WATER REPORTS'));
  }
- card.append(element('p',area?format(metric)+' median reports per reporting address.':format(metric)+' heat / hot-water report'+(metric===1?'':'s')+' this season.'));
+ card.append(element('p',area?format(metric)+' median reports per reporting address.':format(metric)+' heat / hot-water report'+(metric===1?'':'s')+' in the 2025–26 heat season.'));
  const switches=element('div','','switch');
  for(const v of options){const btn=element('button',v);btn.setAttribute('aria-pressed',String(scope===v));btn.onclick=()=>{scope=v;renderCard();[...card.querySelectorAll('.switch button')].find(x=>x.textContent===v)?.focus()};switches.append(btn)}card.append(switches);
  const bar=element('div','','scale'),tick=element('i','');tick.style.left='calc('+rank+'% - 2px)';bar.append(tick);card.append(bar);
