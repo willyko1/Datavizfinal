@@ -15,7 +15,7 @@ const nodes=new Map();
 const document={createElement:()=>new Node(),getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id)},addEventListener(){}};
 const sandbox={document,window:{addEventListener(){}},Path2D:class{},Image:class{},requestAnimationFrame(){},devicePixelRatio:1};
 vm.createContext(sandbox);
-for(const file of ['data/areas.js','data/addresses.js','app.js'])vm.runInContext(fs.readFileSync(file,'utf8'),sandbox);
+for(const file of ['data/areas.js','data/addresses.js','winter-scenes.js','app.js'])vm.runInContext(fs.readFileSync(file,'utf8'),sandbox);
 const run=expr=>vm.runInContext(expr,sandbox);
 assert.equal(run('addresses.length'),41102);
 assert.equal(run('addresses.filter(a=>a.x!==null).length'),41091);

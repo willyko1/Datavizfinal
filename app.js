@@ -297,7 +297,7 @@ function rankLabel(percentile) {
  const digits = String(percentile);
  value.append(element('span', digits, 'rank-result'));
 
- if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+ if (window.matchMedia?.('(prefers-reduced-motion: no-preference)')?.matches) {
   const reels = element('span', '', 'rank-reels');
   reels.hidden = true;
   reels.setAttribute('aria-hidden', 'true');
@@ -351,6 +351,7 @@ function renderCard(){
  card.append(element('p',area?format(metric)+' median reports per reporting address.':format(metric)+' heat / hot-water report'+(metric===1?'':'s')+' in the 2025–26 heat season.'));
  const switches=element('div','','switch');
  for(const v of options){const btn=element('button',v);btn.setAttribute('aria-pressed',String(scope===v));btn.onclick=()=>{scope=v;renderCard();[...card.querySelectorAll('.switch button')].find(x=>x.textContent===v)?.focus()};switches.append(btn)}card.append(switches);
+ if(cohort.length>1)card.append(winterFigure(Math.max(1,Math.round(rank))));
  const bar=element('div','','scale'),tick=element('i','');tick.style.left='calc('+rank+'% - 2px)';bar.append(tick);card.append(bar);
  card.append(element('p',cohort.length>1?'Compared with '+format(cohort.length)+(area?' neighborhoods in ':' reporting addresses in ')+place+'.':'Only one match in this group.','muted'));
  if(!area&&a.x===null)card.append(element('small','Coordinates unavailable'));

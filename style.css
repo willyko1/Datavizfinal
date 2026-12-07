@@ -69,3 +69,20 @@
  from { transform: translateY(var(--start)); }
  to { transform: translateY(0); }
 }
+
+.winter-figure { margin: 12px 0; overflow: hidden; border: 1px solid #cfc8be; border-radius: 10px; background: #fffaf0; }
+.winter-picture svg { display: block; width: 100%; }
+.winter-figure figcaption { padding: 8px 10px 2px; font-size: 13px; line-height: 1.4; }
+.winter-controls { display: flex; gap: 4px; padding: 3px 6px 5px; }
+.winter-controls button { padding: 7px 9px; font-size: 13px; border-radius: 5px; }
+.winter-controls button[aria-pressed=true] { background: #334057; color: #fff; }
+@media (min-width: 721px) { #card { max-height: calc(100dvh - 115px); overflow: auto; } }
+@media (prefers-reduced-motion: no-preference) {
+ .winter-drift { animation: snowpack 2.4s cubic-bezier(.32,.05,.38,1) both; }
+ .winter-flake { animation: snowflake var(--fall) linear var(--delay) 2; }
+ .winter-marker { animation: mark-line .25s 2.25s backwards; }
+ .winter-light { animation: mark-line .24s var(--delay) backwards; }
+}
+@keyframes snowpack { from { transform: translateY(var(--rise)); } }
+@keyframes snowflake { to { transform: translate(10px,185px); } }
+@keyframes mark-line { from { opacity: 0; } }
