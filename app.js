@@ -15,6 +15,14 @@ const addresses = window.addresses.map(([name,boro,area,point,n,zip])=>{
   return {name,boro,area,n,zip,search:normalize(name+' '+boro+' '+zip),kind:'address',
     x:point?(point[0]+74.27)*2050:null,y:point?(40.925-point[1])*2700:null};
 });
+// Deal scenes round-robin after a deterministic shuffle, independently for each cohort.
+function assignScenes(places) {
+ const shuffled = Array.from(places, place => ({place, key:addressHash(place)}));
+ shuffled.sort((a,b)=>a.key-b.key);
+ shuffled.forEach(({place}, i)=>{ place.scene = winterScenes[i % winterScenes.length]; });
+}
+assignScenes(addresses);
+assignScenes(neighborhoods.values());
 for(const list of groups.values())list.sort((a,b)=>a-b);
 for(const area of neighborhoods.values()){
   const list=groups.get('a:'+area.id)||[];
@@ -252,7 +260,6 @@ function hideCard(){chosen=null;$('card').hidden=true;update()}
 function home(){hideCard();$('search').value='';$('results').hidden=true;center(W/2,H/2,1)}
 function select(a,fly=true){
  ++lookupVersion;
- winterScene = winterScenes[addressHash(a) % winterScenes.length];
  chosen=a;scope='NYC';$('results').hidden=true;$('search').blur();
  if(fly&&a.kind!=='area'&&a.x!==null)center(a.x,a.y,16);
  if(fly&&a.kind==='area'){const [l,t,r,b]=a.bounds;center((l+r)/2,(t+b)/2,Math.min(width/(r-l+25),height/(b-t+25))*.6/fit)}
@@ -355,10 +362,10 @@ function renderCard(){
  card.append(element('p',area?format(metric)+' median reports per reporting address.':format(metric)+' heat / hot-water report'+(metric===1?'':'s')+' in the 2025–26 heat season.'));
  const switches=element('div','','switch');
  for(const v of options){const btn=element('button',v);btn.setAttribute('aria-pressed',String(scope===v));btn.onclick=()=>{scope=v;renderCard();[...card.querySelectorAll('.switch button')].find(x=>x.textContent===v)?.focus()};switches.append(btn)}card.append(switches);
- if(cohort.length>1)card.append(winterFigure(Math.max(1,Math.round(rank))));
  const bar=element('div','','scale'),tick=element('i','');tick.style.left='calc('+rank+'% - 2px)';bar.append(tick);card.append(bar);
- card.append(element('p',cohort.length>1?'Compared with '+format(cohort.length)+(area?' neighborhoods in ':' reporting addresses in ')+place+'.':'Only one match in this group.','muted'));
  if(!area&&a.x===null)card.append(element('small','Coordinates unavailable'));
+ if(cohort.length>1)card.append(winterFigure(a.scene,Math.max(1,Math.round(rank))));
+ else card.append(element('p','Only one match in this group.','muted'));
 }
 let lookupVersion=0;
 function selectDirectoryAddress(feature){

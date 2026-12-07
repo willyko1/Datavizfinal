@@ -13,7 +13,7 @@ function towerDrawing(top) {
  const line = 10 + top * 1.5;
  const flakes = Array.from({length:48},(_,i)=>
   `<circle class="winter-flake" cx="${(i*79)%320}" cy="-6" r="${1+(i%3)*.5}" style="--delay:${(i%16)*.064}s;--fall:${.55+(i%6)*.09}s"/>`).join('');
- return `${winterSky()}
+ return `<rect width="320" height="172" fill="#233353"/><g transform="translate(0 18) scale(1 .9)">${winterSky()}
  <g stroke="#32425a" stroke-width="1.6" stroke-linejoin="round">
   <path d="M138 160v-58h7V82h7V61l9-14 7-14 4-23 4 23 7 14 9 14v21h7v20h7v58Z" fill="#c4d4da"/>
   <path d="M145 160v-58h54v58" fill="url(#office)"/>
@@ -26,7 +26,11 @@ function towerDrawing(top) {
   <path d="M8 ${line+14}q22 -6 43 -1m160 11q20 -5 34 -2m29 -14 24 2" fill="none" stroke="#b8cfd9" stroke-width="2"/>
  </g>
  <path d="M217 10h7m-3.5 0v150m-3.5 0h7" fill="none" stroke="#737e91"/>
- <g class="winter-marker"><path d="M214 ${line}h18" stroke="#d96044" stroke-width="2"/><circle cx="221" cy="${line}" r="3" fill="#d96044"/></g>`;
+ <g transform="translate(137 ${line-1})"><g class="winter-drift" style="--rise:${160-line}px">
+ <ellipse cy="1" rx="8" ry="1.6" fill="#9bb7c4"/><path d="m-3-5-1 5h-3m9-5 2 5h3" stroke="#384456" stroke-width="2.6" fill="none"/>
+ <path d="M-4-14q5-3 8 1l4 9H-7z" fill="#e88a50" stroke="#674c4c"/><path d="m-3-13-5 5m12-5 6-4" stroke="#a8563e" stroke-width="3" stroke-linecap="round"/>
+ <circle cy="-17" r="4.4" fill="#dcae8e"/><path d="M-5-17q0-9 8-5l2 5z" fill="#425677"/><circle cx="1" cy="-24" r="1.7" fill="#ffc783"/><path d="m-4-13 7 1 5 3" fill="none" stroke="#c74642" stroke-width="2.4"/></g></g>
+ <g class="winter-marker"><path d="M214 ${line}h18" stroke="#d96044" stroke-width="2"/><circle cx="221" cy="${line}" r="3" fill="#d96044"/></g></g>`;
 }
 
 function frostDrawing(n) {
@@ -53,18 +57,21 @@ function radiatorDrawing(n) {
  <g class="radiator-steam" fill="none" stroke="#cc7546" stroke-linecap="round" stroke-width="2">${[60,86,112,138,164,190,216,242,264].map(x=>`<path d="M${x} 49q8-6 2-12t2-12"/>`).join('')}</g></g>`;
 }
 
-const stoopOrder=Array.from({length:100},(_,i)=>i).sort((a,b)=>{
- const distance=i=>Math.hypot(i%10-4.5,Math.floor(i/10)+1);
- return distance(a)-distance(b)||a-b;
-});
-function stoopDrawing(n) {
- const cleared=100-n;
- const tiles=stoopOrder.map((cell,order)=>{
-  const x=76+cell%10*17,y=39+Math.floor(cell/10)*12;
-  return `<g transform="translate(${x} ${y})"><rect width="16" height="11" rx="1.8" fill="#b67a63"/><rect ${order<cleared?`class="stoop-melt" style="--delay:${order/Math.max(1,cleared)*1.6}s"`:' '} width="16" height="11" rx="1.8" fill="#e4f2f5"/></g>`;
- }).join('');
- return `<rect width="320" height="172" fill="#b5bbc0"/><path d="M0 0h320v34H0z" fill="#935f55"/><rect x="130" width="62" height="32" fill="#395a52"/><circle cx="181" cy="16" r="2.8" fill="#e6b875"/><rect x="71" y="34" width="180" height="129" rx="4" fill="#7b625d"/>${tiles}
- <g stroke="#495360" stroke-width="4" fill="none"><path d="M62 34v122m197-122v122"/><path d="M57 38h10m187 0h10M57 153h10m187 0h10"/></g>`;
+function snowmanDrawing(top) {
+ const melt=top/100;
+ const height=1-melt;
+ const spread=1+0.38*melt;
+ return `${winterSky()}<path d="M0 123Q77 107 151 119T320 116v56H0z" fill="#dae8eb"/>
+ <path d="M12 139q26-6 48-2m181-5q29-7 54-4" fill="none" stroke="#bdd1d8" stroke-width="2"/>
+ <g transform="translate(160 143)">
+ <ellipse class="snow-puddle" rx="${25+54*melt}" ry="${4+9*melt}" fill="#90c4d4" stroke="#71acbf" style="--from-x:${25/(25+54*melt)};--from-y:${4/(4+9*melt)}"/>
+ <g transform="scale(${spread} 1)"><g class="snow-body" style="--height:${height};--start-width:${1/spread}">
+ <g fill="#f4faf7" stroke="#99b6c3" stroke-width="2"><ellipse cy="-21" rx="28" ry="22"/><ellipse cy="-50" rx="22" ry="20"/><circle cy="-79" r="17"/></g>
+ <g stroke="#735448" stroke-width="3" stroke-linecap="round" fill="none"><path d="m-18-51-21-14-6 1m9 3-2-10m56 19 21-14 6 1m-8 3 2-10"/></g>
+ <path d="M-17-65q18 7 34-1l2 7q-17 8-35 0z" fill="#c05d50"/><path d="m8-61 6 17 7-2-7-18" fill="#bd574d"/>
+ <g fill="#3c4a56"><circle cx="-5" cy="-82" r="2"/><circle cx="6" cy="-82" r="2"/><circle cy="-50" r="2.4"/><circle cy="-38" r="2.4"/></g>
+ <path d="m1-79 14 3-14 2z" fill="#dc874e"/></g></g>
+ <g transform="translate(0 ${-94*height})"><g class="snow-hat" style="--drop:${-94*melt}px"><path d="M-19 0q18-3 38 1l-1 4h-37zM-12-1l2-15h20l2 16" fill="#374557"/><path d="M-11-5h22" stroke="#c76a54" stroke-width="4"/></g></g></g>`;
 }
 
 function blanketDrawing(n) {
@@ -91,28 +98,14 @@ const winterScenes = [
  {name:'Snow tower', drawing:towerDrawing, caption:n=>`${n}% of the tower above snow · ${100-n}% buried`},
  {name:'Frosted window', drawing:frostDrawing, caption:n=>`${n}% of the pane stays frosted.`},
  {name:'Radiator', drawing:radiatorDrawing, caption:n=>`${100-n}% warmed up · ${n}% still cold`},
- {name:'Snowy stoop', drawing:stoopDrawing, caption:n=>`${n} of 100 tiles still have snow.`},
+ {name:'Snowman', drawing:snowmanDrawing, caption:n=>`${n}% melted.`},
  {name:'Blanket pull', drawing:blanketDrawing, caption:n=>`The quilt covers ${n}% of the bed.`},
  {name:'Thermostat', drawing:thermostatDrawing, caption:n=>`The dial lands on top ${n}% for fewest reports.`}
 ];
-let winterScene = winterScenes[0];
-
-function winterFigure(top) {
+function winterFigure(scene,top) {
  const figure=element('figure','','winter-figure');
- const picture=element('div','','winter-picture');
- const caption=element('figcaption','');
- const controls=element('div','','winter-controls');
- controls.setAttribute('role','group');
- controls.setAttribute('aria-label','Rank illustration');
- function draw() {
-  picture.innerHTML=`<svg viewBox="0 0 320 172" aria-hidden="true">${winterScene.drawing(top)}</svg>`;
-  caption.textContent=winterScene.caption(top);
-  for(const button of controls.children) button.setAttribute('aria-pressed',String(button.textContent===winterScene.name));
- }
- for(const scene of winterScenes){
-  const button=element('button',scene.name);
-  button.onclick=()=>{winterScene=scene;draw()};
-  controls.append(button);
- }
- draw();figure.append(picture,caption,controls);return figure;
+ figure.setAttribute('role','img');
+ figure.setAttribute('aria-label',scene.name+'. '+scene.caption(top));
+ figure.innerHTML=`<svg viewBox="0 0 320 172" aria-hidden="true">${scene.drawing(top)}</svg>`;
+ return figure;
 }

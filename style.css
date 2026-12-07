@@ -71,11 +71,7 @@
 }
 
 .winter-figure { margin: 12px 0; overflow: hidden; border: 1px solid #cfc8be; border-radius: 10px; background: #fffaf0; }
-.winter-picture svg { display: block; width: 100%; }
-.winter-figure figcaption { padding: 8px 10px 2px; font-size: 13px; line-height: 1.4; }
-.winter-controls { display: flex; gap: 4px; padding: 3px 6px 5px; }
-.winter-controls button { padding: 7px 9px; font-size: 13px; border-radius: 5px; }
-.winter-controls button[aria-pressed=true] { background: #334057; color: #fff; }
+.winter-figure svg { display: block; width: 100%; }
 @media (min-width: 721px) { #card { max-height: calc(100dvh - 115px); overflow: auto; } }
 @media (prefers-reduced-motion: no-preference) {
  .winter-drift { animation: snowpack 2.4s cubic-bezier(.32,.05,.38,1) both; }
@@ -86,20 +82,27 @@
 @keyframes snowpack { from { transform: translateY(var(--rise)); } }
 @keyframes snowflake { to { transform: translate(10px,185px); } }
 @keyframes mark-line { from { opacity: 0; } }
-.winter-controls { flex-wrap: wrap; }
-.stoop-melt,.melt-drop { opacity: 0; }
+.melt-drop { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
  .heat-slide { animation: thaw-pane 2s ease-in-out both; }
  .melt-drop { animation: melt-drip .65s 2s ease-in both; }
  .heat-spread { transform-origin: 51px 0; animation: warm-ribs 1.8s ease-out both; }
  .radiator-steam { animation: mark-line .9s .5s backwards; }
- .stoop-melt { animation: clear-tile .45s var(--delay) both; }
  .quilt-slide { animation: kick-quilt 1.75s cubic-bezier(.55,.02,.25,1) both; }
  .dial-swing { transform-origin: 160px 99px; animation: turn-dial 1.6s cubic-bezier(.32,.02,.22,1) both; }
 }
 @keyframes thaw-pane { from { transform: translateY(var(--offset)); } }
 @keyframes melt-drip { 0% {opacity:0} 25% {opacity:1} 100% {opacity:0; transform:translateY(18px)} }
 @keyframes warm-ribs { from { transform: scaleX(0); } }
-@keyframes clear-tile { from { opacity:1; } to { opacity:0; } }
 @keyframes kick-quilt { from { transform: translateX(var(--offset)); } }
 @keyframes turn-dial { from { transform: rotate(var(--start)); } }
+
+.snow-body { transform: scale(1,var(--height)); }
+@media (prefers-reduced-motion: no-preference) {
+ .snow-body { animation: melt-body 2.2s ease-in-out both; }
+ .snow-puddle { animation: pool-water 2.2s ease-in-out both; }
+ .snow-hat { animation: settle-hat 2.2s ease-in-out both; }
+}
+@keyframes melt-body { from {transform:scale(var(--start-width),1)} }
+@keyframes pool-water { from {transform:scale(var(--from-x),var(--from-y))} }
+@keyframes settle-hat { from {transform:translateY(var(--drop))} }
