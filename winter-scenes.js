@@ -58,20 +58,20 @@ function radiatorDrawing(n) {
 }
 
 function snowmanDrawing(top) {
- const melt=top/100;
- const height=1-melt;
- const spread=1+0.38*melt;
+ const melt=(100-top)/100;
  return `${winterSky()}<path d="M0 123Q77 107 151 119T320 116v56H0z" fill="#dae8eb"/>
  <path d="M12 139q26-6 48-2m181-5q29-7 54-4" fill="none" stroke="#bdd1d8" stroke-width="2"/>
  <g transform="translate(160 143)">
  <ellipse class="snow-puddle" rx="${25+54*melt}" ry="${4+9*melt}" fill="#90c4d4" stroke="#71acbf" style="--from-x:${25/(25+54*melt)};--from-y:${4/(4+9*melt)}"/>
- <g transform="scale(${spread} 1)"><g class="snow-body" style="--height:${height};--start-width:${1/spread}">
- <g fill="#f4faf7" stroke="#99b6c3" stroke-width="2"><ellipse cy="-21" rx="28" ry="22"/><ellipse cy="-50" rx="22" ry="20"/><circle cy="-79" r="17"/></g>
- <g stroke="#735448" stroke-width="3" stroke-linecap="round" fill="none"><path d="m-18-51-21-14-6 1m9 3-2-10m56 19 21-14 6 1m-8 3 2-10"/></g>
- <path d="M-17-65q18 7 34-1l2 7q-17 8-35 0z" fill="#c05d50"/><path d="m8-61 6 17 7-2-7-18" fill="#bd574d"/>
- <g fill="#3c4a56"><circle cx="-5" cy="-82" r="2"/><circle cx="6" cy="-82" r="2"/><circle cy="-50" r="2.4"/><circle cy="-38" r="2.4"/></g>
- <path d="m1-79 14 3-14 2z" fill="#dc874e"/></g></g>
- <g transform="translate(0 ${-94*height})"><g class="snow-hat" style="--drop:${-94*melt}px"><path d="M-19 0q18-3 38 1l-1 4h-37zM-12-1l2-15h20l2 16" fill="#374557"/><path d="M-11-5h22" stroke="#c76a54" stroke-width="4"/></g></g></g>`;
+ <g class="snow-stack" style="--snow-level:${top}">
+ <g class="snow-bottom"><ellipse cy="-18" rx="28" ry="18" fill="#f4faf7" stroke="#99b6c3" stroke-width="2"/></g>
+ <g class="snow-middle"><g fill="none" stroke="#735448" stroke-width="3" stroke-linecap="round"><path d="m-18-16-21-14-6 1m9 3-2-10m56 19 21-14 6 1m-8 3 2-10"/></g>
+ <ellipse cy="-14" rx="22" ry="18" fill="#f4faf7" stroke="#99b6c3" stroke-width="2"/>
+ <circle cy="-17" r="2.4" fill="#3c4a56"/><circle cy="-7" r="2.4" fill="#3c4a56"/>
+ <path d="M-15-28q15 5 30 0l1 6q-16 6-31-1zM7-24l6 15 6-2-7-15z" fill="#bd574d"/></g>
+ <g class="snow-head"><ellipse cy="-12" rx="17" ry="16" fill="#f4faf7" stroke="#99b6c3" stroke-width="2"/>
+ <circle cx="-5" cy="-14" r="2" fill="#3c4a56"/><circle cx="6" cy="-14" r="2" fill="#3c4a56"/><path d="m1-11 14 3-14 2z" fill="#dc874e"/></g>
+ <g class="snow-hat"><path d="M-19 0q18-3 38 1l-1 4h-37zM-12-1l2-15h20l2 16" fill="#374557"/><path d="M-11-5h22" stroke="#c76a54" stroke-width="4"/></g></g></g>`;
 }
 
 function blanketDrawing(n) {
@@ -98,7 +98,7 @@ const winterScenes = [
  {name:'Snow tower', drawing:towerDrawing, caption:n=>`${n}% of the tower above snow · ${100-n}% buried`},
  {name:'Frosted window', drawing:frostDrawing, caption:n=>`${n}% of the pane stays frosted.`},
  {name:'Radiator', drawing:radiatorDrawing, caption:n=>`${100-n}% warmed up · ${n}% still cold`},
- {name:'Snowman', drawing:snowmanDrawing, caption:n=>`${n}% melted.`},
+ {name:'Snowman', drawing:snowmanDrawing, caption:n=>`${n}% intact, ${100-n}% melted.`},
  {name:'Blanket pull', drawing:blanketDrawing, caption:n=>`The quilt covers ${n}% of the bed.`},
  {name:'Thermostat', drawing:thermostatDrawing, caption:n=>`The dial lands on top ${n}% for fewest reports.`}
 ];

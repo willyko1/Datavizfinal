@@ -51,3 +51,8 @@ for(const [index,address] of examples.entries()){
 const counts=run('winterScenes.map(scene=>addresses.filter(a=>a.scene===scene).length)');
 assert.ok(Math.max(...counts)-Math.min(...counts)<=1);
 console.log('Assigned addresses per scene:',counts.join(', '));
+for (const rank of [19, 96]) {
+ const scene=run("winterScenes.find(scene=>scene.name==='Snowman')");
+ assert.equal(scene.caption(rank),rank+'% intact, '+(100-rank)+'% melted.');
+ assert.ok(scene.drawing(rank).includes('--snow-level:'+rank+'"'));
+}

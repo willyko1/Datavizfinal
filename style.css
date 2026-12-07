@@ -97,12 +97,21 @@
 @keyframes kick-quilt { from { transform: translateX(var(--offset)); } }
 @keyframes turn-dial { from { transform: rotate(var(--start)); } }
 
-.snow-body { transform: scale(1,var(--height)); }
-@media (prefers-reduced-motion: no-preference) {
- .snow-body { animation: melt-body 2.2s ease-in-out both; }
- .snow-puddle { animation: pool-water 2.2s ease-in-out both; }
- .snow-hat { animation: settle-hat 2.2s ease-in-out both; }
+/* The three stacked snowballs occupy 36, 32 and 28 units of the full 96-unit height. */
+@property --snow-level { syntax: '<number>'; inherits: true; initial-value: 100; }
+.snow-stack {
+ --level: calc(var(--snow-level) * .96);
+ --base: clamp(0, var(--level), 36);
+ --middle: clamp(0, calc(var(--level) - 36), 32);
+ --head: clamp(0, calc(var(--level) - 68), 28);
 }
-@keyframes melt-body { from {transform:scale(var(--start-width),1)} }
+.snow-bottom { transform: scaleY(calc(var(--base) / 36)); }
+.snow-middle { transform: translateY(calc(-1px * var(--base))) scaleY(calc(var(--middle) / 32)); }
+.snow-head { transform: translateY(calc(-1px * (var(--base) + var(--middle)))) scaleY(calc(var(--head) / 28)); }
+.snow-hat { transform: translateY(calc(-1px * var(--level))); }
+@media (prefers-reduced-motion: no-preference) {
+ .snow-stack { animation: melt-stack 2.2s ease-in-out backwards; }
+ .snow-puddle { animation: pool-water 2.2s ease-in-out both; }
+}
+@keyframes melt-stack { from { --snow-level: 100; } }
 @keyframes pool-water { from {transform:scale(var(--from-x),var(--from-y))} }
-@keyframes settle-hat { from {transform:translateY(var(--drop))} }
