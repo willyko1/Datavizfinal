@@ -81,22 +81,25 @@
  .winter-drift { animation: snowpack 2.4s cubic-bezier(.32,.05,.38,1) both; }
  .winter-flake { animation: snowflake var(--fall) linear var(--delay) 2; }
  .winter-marker { animation: mark-line .25s 2.25s backwards; }
- .winter-light { animation: mark-line .24s var(--delay) backwards; }
+
 }
 @keyframes snowpack { from { transform: translateY(var(--rise)); } }
 @keyframes snowflake { to { transform: translate(10px,185px); } }
 @keyframes mark-line { from { opacity: 0; } }
 .winter-controls { flex-wrap: wrap; }
-.coffee-pour { opacity: 0; }
+.stoop-melt,.melt-drop { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
- .coffee-fill { animation: diner-fill 1.65s ease-in-out both; }
- .coffee-pour { animation: diner-pour 1.65s ease-in-out; }
- .winter-travel { animation: winter-trip 1.8s ease-in-out both; }
- .rink-pass { transform-origin: 45px 0; animation: smooth-ice 1.8s ease-in-out both; }
- .route-trace { stroke-dasharray: 1; animation: trace-trip 1.8s ease-in-out both; }
+ .heat-slide { animation: thaw-pane 2s ease-in-out both; }
+ .melt-drop { animation: melt-drip .65s 2s ease-in both; }
+ .heat-spread { transform-origin: 51px 0; animation: warm-ribs 1.8s ease-out both; }
+ .radiator-steam { animation: mark-line .9s .5s backwards; }
+ .stoop-melt { animation: clear-tile .45s var(--delay) both; }
+ .quilt-slide { animation: kick-quilt 1.75s cubic-bezier(.55,.02,.25,1) both; }
+ .dial-swing { transform-origin: 160px 99px; animation: turn-dial 1.6s cubic-bezier(.32,.02,.22,1) both; }
 }
-@keyframes diner-fill { from { transform: translateY(var(--depth)); } }
-@keyframes diner-pour { 12%, 78% { opacity: .95; } }
-@keyframes winter-trip { from { transform: translateX(var(--back)); } }
-@keyframes smooth-ice { from { transform: scaleX(0); } }
-@keyframes trace-trip { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes thaw-pane { from { transform: translateY(var(--offset)); } }
+@keyframes melt-drip { 0% {opacity:0} 25% {opacity:1} 100% {opacity:0; transform:translateY(18px)} }
+@keyframes warm-ribs { from { transform: scaleX(0); } }
+@keyframes clear-tile { from { opacity:1; } to { opacity:0; } }
+@keyframes kick-quilt { from { transform: translateX(var(--offset)); } }
+@keyframes turn-dial { from { transform: rotate(var(--start)); } }

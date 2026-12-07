@@ -29,65 +29,71 @@ function towerDrawing(top) {
  <g class="winter-marker"><path d="M214 ${line}h18" stroke="#d96044" stroke-width="2"/><circle cx="221" cy="${line}" r="3" fill="#d96044"/></g>`;
 }
 
-function windowDrawing(top) {
- const windows = Array.from({length:100},(_,i)=>{
-  const x=76+(i%10)*17, y=40+Math.floor(i/10)*12;
-  return `<g transform="translate(${x} ${y})"><rect width="10" height="8" rx="1" fill="#34435b"/>${i<top?`<rect class="winter-light" width="10" height="8" rx="1" fill="#ffd890" style="--delay:${i/top*1.35}s"/>`:''}<path d="M5 0v8" stroke="#473e50" stroke-width=".8"/></g>`;
+function frostDrawing(n) {
+ const clear = 130 * (100-n)/100;
+ return `<defs><clipPath id="pane"><rect x="31" y="16" width="258" height="130"/></clipPath>
+ <pattern id="fern" width="28" height="26" patternUnits="userSpaceOnUse"><path d="m1 24 22-19m-11 9-1-8m4 5 8 1m-15 6-1-6" fill="none" stroke="#f6ffff" stroke-width="1.4"/></pattern></defs>
+ <rect width="320" height="172" fill="#cba481"/><g clip-path="url(#pane)">${winterSky()}
+ <rect x="126" y="24" width="163" height="122" fill="#ad7164"/>
+ ${Array.from({length:8},(_,i)=>`<rect x="${139+(i%4)*38}" y="${32+Math.floor(i/4)*31}" width="16" height="21" fill="#ffd599" stroke="#6c5060" stroke-width="3"/>`).join('')}
+ <path d="M130 55h64m-60-11v11m10-11v11m10-11v11m10-11v11m10-11v11m10-11v11m4 0-35 30h42" stroke="#414559" stroke-width="2" fill="none"/>
+ <rect x="140" y="97" width="149" height="49" fill="#394e49"/><rect x="137" y="94" width="152" height="17" fill="#697d60"/><text x="211" y="106" fill="#fff5cb" font-size="10" text-anchor="middle" font-family="sans-serif" letter-spacing="2">CORNER DELI</text>
+ <g transform="translate(0 ${clear})"><g class="heat-slide" style="--offset:${-clear}px"><rect x="31" y="16" width="258" height="130" fill="#c4e3ed"/><rect x="31" y="16" width="258" height="130" fill="url(#fern)"/></g></g>
+ <path class="melt-drop" d="M84 ${12+clear}q-6 9 0 9t0-9" fill="#e4f9ff" stroke="#87b7c6"/></g>
+ <path d="M30 15h260v132H30zM160 16v130" stroke="#614b48" stroke-width="7" fill="none"/><rect x="18" y="149" width="284" height="9" rx="3" fill="#f0d7b6"/>`;
+}
+
+function radiatorDrawing(n) {
+ const warm=218*(100-n)/100;
+ const ribs=Array.from({length:15},(_,i)=>`<rect x="${51+i*14.5}" y="55" width="15" height="76" rx="7"/><path d="M${56+i*14.5} 63v56" stroke="white" opacity=".35" stroke-linecap="round"/>`).join('');
+ return `<defs><clipPath id="warm-front"><rect class="heat-spread" x="51" y="0" width="${warm}" height="140"/></clipPath></defs>
+ <rect width="320" height="172" fill="#ecdbbd"/><path d="M0 126h320v46H0z" fill="#b38471"/><path d="M0 127h320" stroke="#fbebcd" stroke-width="6"/>
+ <path d="M23 147v-51h32m209 2h26v50" fill="none" stroke="#655953" stroke-width="8"/><ellipse cx="32" cy="86" rx="12" ry="5" fill="#b64f45"/><path d="M32 86v10m30 29-3 13m194-13 4 13" stroke="#655953" stroke-width="5"/>
+ <g fill="#87a9bd" stroke="#57717e" stroke-width="1.6">${ribs}</g><g clip-path="url(#warm-front)"><g fill="#ed9554" stroke="#99553e" stroke-width="1.6">${ribs}</g>
+ <g class="radiator-steam" fill="none" stroke="#cc7546" stroke-linecap="round" stroke-width="2">${[60,86,112,138,164,190,216,242,264].map(x=>`<path d="M${x} 49q8-6 2-12t2-12"/>`).join('')}</g></g>`;
+}
+
+const stoopOrder=Array.from({length:100},(_,i)=>i).sort((a,b)=>{
+ const distance=i=>Math.hypot(i%10-4.5,Math.floor(i/10)+1);
+ return distance(a)-distance(b)||a-b;
+});
+function stoopDrawing(n) {
+ const cleared=100-n;
+ const tiles=stoopOrder.map((cell,order)=>{
+  const x=76+cell%10*17,y=39+Math.floor(cell/10)*12;
+  return `<g transform="translate(${x} ${y})"><rect width="16" height="11" rx="1.8" fill="#b67a63"/><rect ${order<cleared?`class="stoop-melt" style="--delay:${order/Math.max(1,cleared)*1.6}s"`:' '} width="16" height="11" rx="1.8" fill="#e4f2f5"/></g>`;
  }).join('');
- return `${winterSky()}<path d="M100 27V12l12-7 12 7v15" fill="#976d62" stroke="#384155" stroke-width="2"/><path d="M99 12h26" stroke="#f5ebe1" stroke-width="3"/>
- <path d="M66 172V29h183v143" fill="#aa766e" stroke="#3e4358" stroke-width="3"/>
- <path d="M62 30h191" stroke="#fbebe1" stroke-width="5"/>
- ${[1,3,5,7,9].map(i=>`<path d="M67 ${38+i*12}h181" stroke="#97665f"/>`).join('')}${windows}
- <path d="M0 166q36-5 65 0t69 0 71 1 66-2 50 0v12H0Z" fill="#dfebea"/>`;
+ return `<rect width="320" height="172" fill="#b5bbc0"/><path d="M0 0h320v34H0z" fill="#935f55"/><rect x="130" width="62" height="32" fill="#395a52"/><circle cx="181" cy="16" r="2.8" fill="#e6b875"/><rect x="71" y="34" width="180" height="129" rx="4" fill="#7b625d"/>${tiles}
+ <g stroke="#495360" stroke-width="4" fill="none"><path d="M62 34v122m197-122v122"/><path d="M57 38h10m187 0h10M57 153h10m187 0h10"/></g>`;
 }
 
-function coffeeDrawing(top) {
- const depth = top * .84;
- return `<defs><pattern id="counter" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f4d9b7"/><path d="M0 0h12v12H0zm12 12h12v12H12z" fill="#e9ac8b"/></pattern>
- <clipPath id="glass"><rect x="112" y="42" width="94" height="84" rx="4"/></clipPath></defs>
- <rect width="320" height="172" fill="#a8c9bc"/><path d="M0 20h320M0 61h320M0 102h320M63 20v41m77-41v41m77-41v41m63-41v41M24 61v41m77-41v41m77-41v41m77-41v41" stroke="#c5d7c2" stroke-width="2"/>
- <rect y="114" width="320" height="58" fill="url(#counter)"/><ellipse cx="160" cy="139" rx="77" ry="9" fill="#b48270"/><ellipse cx="160" cy="134" rx="76" ry="8" fill="#e7e7cc" stroke="#395951" stroke-width="2"/>
- <path d="M211 52q41-7 32 23-4 18-32 21v-9q22-4 23-20 1-9-23-6z" fill="#dcebe0" stroke="#395951" stroke-width="2"/>
- <rect x="106" y="36" width="106" height="96" rx="10" fill="#e1ecdc" stroke="#395951" stroke-width="3"/>
- <g clip-path="url(#glass)"><g class="coffee-fill" style="--depth:${depth}px"><rect x="112" y="${126-depth}" width="94" height="86" fill="#74452e"/><path d="M112 ${126-depth}h94" stroke="#f0bd79" stroke-width="4"/></g></g>
- <g fill="none" stroke="#e1a476" stroke-width="3" stroke-linecap="round" class="coffee-pour"><path d="M159 -6q4 21 0 49v78"/></g>
- <path d="M108 39h102m-93 8v67" stroke="white" opacity=".72" stroke-width="3"/>
- ${[0,1,2,3,4].map(i=>`<path d="M197 ${42+i*21}h8" stroke="#52726b" stroke-width="1.5"/>`).join('')}`;
+function blanketDrawing(n) {
+ const shift=210*(100-n)/100;
+ return `<defs><clipPath id="bed-edge"><rect x="55" y="50" width="210" height="82" rx="10"/></clipPath><pattern id="quilt" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#bb655d"/><path d="m0 11 11-11 11 11-11 11z" fill="#de9980"/><path d="M11 3l8 8-8 8-8-8Z" fill="none" stroke="#f2c4a2" stroke-dasharray="2 2"/></pattern></defs>
+ <rect width="320" height="172" fill="#e1c9b4"/><rect x="42" y="36" width="235" height="108" rx="12" fill="#795d56"/><rect x="52" y="46" width="216" height="89" rx="11" fill="#f9edd6"/><rect x="57" y="51" width="56" height="78" rx="12" fill="#cfdbcd"/>
+ <path d="M99 77q22-9 53 2l41 2v29h-54q-21 7-41-5z" fill="#738c97"/><path d="m185 88 43-2m-44 16 44 4" stroke="#596c85" stroke-width="12" stroke-linecap="round"/>
+ <ellipse cx="87" cy="90" rx="18" ry="22" fill="#b78066"/><path d="M69 96q-8-34 15-32 18-2 21 16-23-8-36 16" fill="#4a3b41"/><path d="m83 88 3 1m9-1 3 1" stroke="#42363c" stroke-linecap="round" stroke-width="2"/>
+ <g clip-path="url(#bed-edge)"><g transform="translate(${shift} 0)"><g class="quilt-slide" style="--offset:${-shift}px"><rect x="55" y="50" width="210" height="82" fill="url(#quilt)"/><rect x="55" y="50" width="7" height="82" fill="#efcba5"/></g></g></g>
+ <path d="M28 76h-13l3-15h8z" fill="#f8cf8b"/><path d="M22 77v10m-6 0h12" stroke="#735853" stroke-width="3"/>`;
 }
 
-function subwayDrawing(top) {
- const distance = top * 2.4;
- return `<defs><pattern id="tile" width="30" height="18" patternUnits="userSpaceOnUse"><rect width="30" height="18" fill="#f0e5d2"/><path d="M0 0h30M15 0v9M0 9h30M1 9v9" stroke="#cdbfae"/></pattern></defs>
- <rect width="320" height="172" fill="url(#tile)"/><path d="M0 18h320m-320 6h320" stroke="#336454" stroke-width="4"/>
- <rect x="19" y="39" width="125" height="35" rx="3" fill="#233538"/><circle cx="37" cy="56" r="11" fill="#f7bd57"/><text x="37" y="61" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="14">Q</text><text x="56" y="60" fill="#fff6dc" font-family="sans-serif" font-size="12">Canal Street</text>
- <path d="M0 118h320v54H0z" fill="#484950"/><path d="M0 118h320" stroke="#e7ad50" stroke-width="5"/>
- <path d="M40 149h240" stroke="#a6afa8" stroke-width="3"/><path class="route-trace" d="M40 149h${distance}" pathLength="1" stroke="#ffc464" stroke-width="4"/>
- ${[40,100,160,220,280].map(x=>`<circle cx="${x}" cy="149" r="3" fill="#faf0d4"/>`).join('')}
- <g transform="translate(${40+distance} 0)"><g class="winter-travel" style="--back:${-distance}px">
- <path d="M0 141l-5-7h10z" fill="#ffc464"/><rect x="-26" y="79" width="52" height="38" rx="7" fill="#a9c4c4" stroke="#344854" stroke-width="2"/><rect x="-18" y="84" width="36" height="16" rx="3" fill="#374e60"/><path d="M0 85v14m-23 7h46" stroke="#e7eada" stroke-width="2"/>
- <circle cx="-16" cy="111" r="3" fill="#ffdf8a"/><circle cx="16" cy="111" r="3" fill="#ffdf8a"/></g></g>`;
-}
-
-function rinkDrawing(top) {
- const distance = top * 2.3;
- return `${winterSky()}<path d="M0 82q150-18 320 0v90H0z" fill="#e0ebeb"/><path d="M0 86q160-19 320 0" stroke="#b36257" stroke-width="5" fill="none"/>
- <rect x="45" y="98" width="230" height="44" rx="2" fill="#9eb6c3"/>
- ${Array.from({length:25},(_,i)=>`<path d="M${46+((i*43)%215)} ${103+((i*7)%33)}l9 -3" stroke="#dae2dd" stroke-linecap="round"/>`).join('')}
- <rect class="rink-pass" x="45" y="98" width="${distance}" height="44" fill="#d0f2f0"/><path d="M45 149h230" stroke="#718894"/>
- <g transform="translate(${45+distance} 0)"><g class="winter-travel" style="--back:${-distance}px">
- <ellipse cy="122" rx="23" ry="4" fill="#7c98a5"/><path d="M-24 111h8v7h-8z" fill="#5e777d"/>
- <rect x="-19" y="96" width="38" height="20" rx="4" fill="#e78d5d" stroke="#493f49" stroke-width="2"/>
- <path d="M-7 96V84H6l6 12Z" fill="#8ebcc7" stroke="#493f49" stroke-width="2"/><path d="M-10 83H8" stroke="#fff2cf" stroke-width="4"/>
- <path d="M-16 103h15" stroke="#ffe7b6" stroke-width="3"/><circle cx="-11" cy="116" r="5" fill="#424759"/><circle cx="11" cy="116" r="5" fill="#424759"/>
- <path d="M0 148l-4 7h8z" fill="#ac5c42"/></g></g>`;
+function thermostatDrawing(n) {
+ const angle=80-1.6*n;
+ return `<rect width="320" height="172" fill="#bbbbaa"/><rect x="52" y="18" width="217" height="140" rx="19" fill="#8c8f84"/><rect x="49" y="14" width="217" height="140" rx="19" fill="#f3e5c9" stroke="#6b7169" stroke-width="2"/>
+ <path d="M98 99a62 62 0 0 1 124 0" fill="none" stroke="#95b8c9" stroke-width="12"/><path d="M160 37a62 62 0 0 1 62 62" fill="none" stroke="#df9869" stroke-width="12"/>
+ ${[-80,-60,-40,-20,0,20,40,60,80].map(a=>`<path d="M160 39v6" transform="rotate(${a} 160 99)" stroke="#6e736d" stroke-width="2"/>`).join('')}
+ <g transform="rotate(${angle} 160 99)"><path class="dial-swing" style="--start:${-80-angle}deg" d="m157 99 3-54 3 54z" fill="#48444a"/></g><circle cx="160" cy="99" r="7" fill="#595353"/>
+ <text x="160" y="120" font-family="sans-serif" font-weight="bold" font-size="11" text-anchor="middle" fill="#3e4849">COMPLAINT RANK · TOP ${n}%</text>
+ <g transform="rotate(-4 160 139)"><path d="m104 131 116-1-3 17-114 1z" fill="#efce82"/><text x="160" y="143" text-anchor="middle" font-family="monospace" font-size="11" fill="#473b39">DO NOT TOUCH</text></g>`;
 }
 
 const winterScenes = [
  {name:'Snow tower', drawing:towerDrawing, caption:n=>`${n}% of the tower above snow · ${100-n}% buried`},
- {name:'Night windows', drawing:windowDrawing, caption:n=>`${n} of 100 windows lit · one per percentage point`},
- {name:'Diner coffee', drawing:coffeeDrawing, caption:n=>`The coffee reaches ${n}% of the glass.`},
- {name:'Subway ride', drawing:subwayDrawing, caption:n=>`The Q train rolls ${n}% of the way down the line.`},
- {name:'Ice rink', drawing:rinkDrawing, caption:n=>`The resurfacer smooths ${n}% of the ice strip.`}
+ {name:'Frosted window', drawing:frostDrawing, caption:n=>`${n}% of the pane stays frosted.`},
+ {name:'Radiator', drawing:radiatorDrawing, caption:n=>`${100-n}% warmed up · ${n}% still cold`},
+ {name:'Snowy stoop', drawing:stoopDrawing, caption:n=>`${n} of 100 tiles still have snow.`},
+ {name:'Blanket pull', drawing:blanketDrawing, caption:n=>`The quilt covers ${n}% of the bed.`},
+ {name:'Thermostat', drawing:thermostatDrawing, caption:n=>`The dial lands on top ${n}% for fewest reports.`}
 ];
 let winterScene = winterScenes[0];
 

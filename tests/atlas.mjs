@@ -42,8 +42,8 @@ for(const [index,address] of examples.entries()){
   const rank=run('Math.max(1,Math.round(stats(groups.get('+JSON.stringify(group)+'),chosen.n).rank))');
   assert.equal(getFigure().children[1].textContent,run('winterScene.caption('+rank+')'));
  }
- getFigure().children[2].children[(index+1)%5].click();
- assert.equal(run('winterScenes.indexOf(winterScene)'),(index+1)%5);
+ getFigure().children[2].children[(index+1)%examples.length].click();
+ assert.equal(run('winterScenes.indexOf(winterScene)'),(index+1)%examples.length);
  run('select(example,false)');
  assert.equal(run('winterScenes.indexOf(winterScene)'),index);
  console.log(address.name, '—', run('winterScene.name'));
