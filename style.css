@@ -86,3 +86,17 @@
 @keyframes snowpack { from { transform: translateY(var(--rise)); } }
 @keyframes snowflake { to { transform: translate(10px,185px); } }
 @keyframes mark-line { from { opacity: 0; } }
+.winter-controls { flex-wrap: wrap; }
+.coffee-pour { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+ .coffee-fill { animation: diner-fill 1.65s ease-in-out both; }
+ .coffee-pour { animation: diner-pour 1.65s ease-in-out; }
+ .winter-travel { animation: winter-trip 1.8s ease-in-out both; }
+ .rink-pass { transform-origin: 45px 0; animation: smooth-ice 1.8s ease-in-out both; }
+ .route-trace { stroke-dasharray: 1; animation: trace-trip 1.8s ease-in-out both; }
+}
+@keyframes diner-fill { from { transform: translateY(var(--depth)); } }
+@keyframes diner-pour { 12%, 78% { opacity: .95; } }
+@keyframes winter-trip { from { transform: translateX(var(--back)); } }
+@keyframes smooth-ice { from { transform: scaleX(0); } }
+@keyframes trace-trip { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

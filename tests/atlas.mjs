@@ -30,3 +30,21 @@ for(const v of ['Neighborhood','Borough','NYC'])run("scope='"+v+"';renderCard()"
 run("select(neighborhoods.get('BK0101'));paint();home();paint()");
 assert.equal(run('chosen'),null);assert.equal(run('visible.length'),0);
 console.log('Snapshot totals, geocoding, tie ranks, address search, three comparison scopes, area selection and zoom reset passed.');
+const examples=run('winterScenes.map((_,i)=>addresses.find(a=>addressHash(a)%winterScenes.length===i))');
+for(const [index,address] of examples.entries()){
+ sandbox.example=address;
+ run('select(example,false)');
+ assert.equal(run('winterScenes.indexOf(winterScene)'),index);
+ const getFigure=()=>nodes.get('card').children.find(n=>n.className==='winter-figure');
+ for(const scope of ['NYC','Borough']){
+  run("scope='"+scope+"';renderCard()");
+  const group=scope==='NYC'?'city':'b:'+address.boro;
+  const rank=run('Math.max(1,Math.round(stats(groups.get('+JSON.stringify(group)+'),chosen.n).rank))');
+  assert.equal(getFigure().children[1].textContent,run('winterScene.caption('+rank+')'));
+ }
+ getFigure().children[2].children[(index+1)%5].click();
+ assert.equal(run('winterScenes.indexOf(winterScene)'),(index+1)%5);
+ run('select(example,false)');
+ assert.equal(run('winterScenes.indexOf(winterScene)'),index);
+ console.log(address.name, '—', run('winterScene.name'));
+}

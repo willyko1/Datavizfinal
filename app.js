@@ -252,6 +252,7 @@ function hideCard(){chosen=null;$('card').hidden=true;update()}
 function home(){hideCard();$('search').value='';$('results').hidden=true;center(W/2,H/2,1)}
 function select(a,fly=true){
  ++lookupVersion;
+ winterScene = winterScenes[addressHash(a) % winterScenes.length];
  chosen=a;scope='NYC';$('results').hidden=true;$('search').blur();
  if(fly&&a.kind!=='area'&&a.x!==null)center(a.x,a.y,16);
  if(fly&&a.kind==='area'){const [l,t,r,b]=a.bounds;center((l+r)/2,(t+b)/2,Math.min(width/(r-l+25),height/(b-t+25))*.6/fit)}
@@ -284,12 +285,15 @@ const winterLines = {
   ['Oof, ', '. Hope you like sleeping in jeans.']
  ]
 };
-function winterLine(location, rank) {
- const lines = rank <= 30 ? winterLines.warm : rank >= 75 ? winterLines.cold : winterLines.middle;
+function addressHash(location) {
  const key = [location.kind, location.boro, location.name, location.zip].join('|');
  let hash = 2166136261;
  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
- return lines[(hash >>> 0) % lines.length];
+ return hash >>> 0;
+}
+function winterLine(location, rank) {
+ const lines = rank <= 30 ? winterLines.warm : rank >= 75 ? winterLines.cold : winterLines.middle;
+ return lines[addressHash(location) % lines.length];
 }
 function rankLabel(percentile) {
  const label = element('strong', 'top ', 'rank-label');
